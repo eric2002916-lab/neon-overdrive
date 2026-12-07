@@ -271,31 +271,37 @@ def build_realistic_da_er():
     )
 
     # 2. Signature Long Floppy Holland Lop Ears (Left & Right)
+    # Fixed right-handed winding (sin/cos) so FrontSide normals face OUTWARD (zero 破圖/backface culling!)
+    # Sculpted to attach cleanly at crown and drape OUTSIDE the cheeks (zero Z-fighting/clipping!)
     for idx_e, side in enumerate((-1, 1)):
         def ear_pos(fu, fv, s=side):
             theta = fu * math.pi * 2.0
             phi = 0.02 + fv * (math.pi - 0.04)
             sp, cp = math.sin(phi), math.cos(phi)
-            w_profile = 0.65 + 0.55 * math.sin(fv * math.pi)
-            lx = sp * math.cos(theta) * 0.068 * w_profile
-            ly = cp * 0.27
-            lz = sp * math.sin(theta) * 0.135 * w_profile
-            drape = fv * fv
-            wx = s * (0.33 + 0.075 * drape) + lx
-            wy = 0.53 + ly
-            wz = 0.40 + lz + 0.03 * drape
+            # Tapered top root (fv=0), plump rounded lop paddle (fv=0.5..0.85)
+            w_profile = 0.52 + 0.62 * math.sin(fv * math.pi * 0.92)
+            # Right-handed parameterization: x=sin, z=cos -> outward normals!
+            lx = sp * math.sin(theta) * 0.055 * w_profile
+            ly = cp * 0.265
+            lz = sp * math.cos(theta) * 0.125 * w_profile
+            # Smoothly curve from crown attachment (x≈±0.26, y≈0.79) cleanly outside cheek (x≈±0.42, y≈0.28)
+            drape_out = math.sin(fv * math.pi * 0.65)
+            wx = s * (0.29 + 0.145 * drape_out) + lx
+            wy = 0.54 + ly
+            wz = 0.36 + lz + 0.04 * (fv * fv)
             return wx, wy, wz
 
         def ear_col(x, y, z, nx, ny, nz, fu, fv):
-            root = max(0.0, 1.0 - fv * 2.4)
-            fur_grain = 6 * math.sin(fu * 75.0) * math.cos(fv * 90.0)
-            r = int(max(24, min(215, 58 + root * 62 + fur_grain)))
-            g = int(max(20, min(210, 52 + root * 56 + fur_grain)))
-            b = int(max(18, min(205, 48 + root * 50 + fur_grain)))
-            return (r, g, b)
+            # Sample directly from 大耳's real dark velvety lop ear in da_er_side.png (u: 0.16..0.30, v: 0.12..0.52)
+            us = 0.18 + 0.10 * (0.5 + 0.5 * math.cos(fu * math.pi * 2.0))
+            vs = 0.14 + 0.36 * fv
+            c = bilerp_rgba(px_side, ws, hs, us, vs)
+            if c[3] > 180:
+                return (int(c[0]), int(c[1]), int(c[2]))
+            return (54, 48, 44)
 
         rect = (0.02, 0.69, 0.24, 0.98) if idx_e == 0 else (0.26, 0.69, 0.48, 0.98)
-        append_part(28, 24, ear_pos, rect, ear_col)
+        append_part(30, 26, ear_pos, rect, ear_col)
 
     # 3. Fluffy Cotton Tail at Rear
     def tail_pos(fu, fv):
@@ -316,36 +322,10 @@ def build_realistic_da_er():
 
     append_part(22, 16, tail_pos, (0.50, 0.69, 0.68, 0.98), tail_col)
 
-    # 4. Subtle Flush Realistic Bunny Eyes (seated cleanly at exact anatomical eye socket, no bulge!)
-    for idx_eye, side in enumerate((-1, 1)):
-        def eye_pos(fu, fv, s=side):
-            theta = fu * math.pi * 2.0
-            phi = 0.02 + fv * (math.pi - 0.04)
-            sp, cp = math.sin(phi), math.cos(phi)
-            # Flattened natural cornea nestled flush into side of Lop head (x≈±0.21, y≈0.74, z≈0.49)
-            return (
-                s * 0.212 + sp * math.sin(theta) * 0.024,
-                0.738 + cp * 0.038,
-                0.492 + sp * math.cos(theta) * 0.040
-            )
+    # Eyes & Nose: rendered directly from 大耳's real high-res 3-view photos on the unified head surface
+    # (no fake cartoon eye balls or protruding nose spheres!).
 
-        def eye_col(x, y, z, nx, ny, nz, fu, fv):
-            # Deep dark-brown rabbit eye with soft subtle specular highlight
-            out_x = x * (1 if idx_eye == 1 else -1)
-            if ny > 0.35 and nz > 0.35 and out_x > 0.218:
-                return (238, 238, 245)
-            # Subtle warm dark-brown iris edge vs obsidian pupil
-            if abs(ny) > 0.65:
-                return (48, 34, 26)
-            return (18, 12, 10)
-
-        rect = (0.70, 0.69, 0.80, 0.82) if idx_eye == 0 else (0.82, 0.69, 0.92, 0.82)
-        append_part(18, 14, eye_pos, rect, eye_col)
-
-    # Note: Nose is rendered directly by 大耳's real photographed Y-shaped pink nose & fuzzy muzzle
-    # from da_er_front.png (no artificial protruding pink ball!).
-
-    # 5. Front Paws (tucked cleanly under chest)
+    # 4. Front Paws (tucked cleanly under chest)
     for idx_p, side in enumerate((-1, 1)):
         def paw_pos(fu, fv, s=side):
             theta = fu * math.pi * 2.0
@@ -357,7 +337,7 @@ def build_realistic_da_er():
                 0.24 + sp * math.cos(theta) * 0.13
             )
 
-        append_part(16, 12, paw_pos, (0.84, 0.84, 0.98, 0.98), lambda *_: (236, 231, 222))
+        append_part(16, 12, paw_pos, (0.72, 0.69, 0.96, 0.98), lambda *_: (236, 231, 222))
 
     # Gentle sharpen pass so realistic fur strands stay crisp
     atlas = atlas.filter(ImageFilter.UnsharpMask(radius=1.0, percent=85, threshold=2))

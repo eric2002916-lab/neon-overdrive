@@ -151,7 +151,7 @@ class DaEr3DRenderer {
   _loadDaErGLB() {
     const loader = new GLTFLoader();
     loader.load(
-      'assets/da_er_3d.glb?v=7',
+      'assets/da_er_3d.glb?v=8',
       (gltf) => {
         const model = gltf.scene;
         model.traverse((obj) => {
@@ -159,6 +159,7 @@ class DaEr3DRenderer {
             // Preserve the embedded 1024x1024 realistic photographic fur texture
             obj.material.roughness = 0.88;
             obj.material.metalness = 0.0;
+            obj.material.side = THREE.DoubleSide;
             obj.material.needsUpdate = true;
           }
         });
