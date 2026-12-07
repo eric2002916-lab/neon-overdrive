@@ -1270,8 +1270,31 @@
     ctx.fill();
   }
 
-  // Big-Ear Fighter using real 大耳 3-view turnaround sprites (正面 / 側面 / 背面)
+  // Big-Ear Fighter: Real-Time 3D GLB Model (Three.js) with 3-view 2D sprite fallback
   function drawBigEarFighter(x, y, angle, accentColor, alpha = 1, earSway = 0, happy = false) {
+    if (window.daEr3D && window.daEr3D.isReady()) {
+      const dashProg = player && player.dashTime > 0 ? 1 - player.dashTime / 0.17 : 0;
+      const vx = player ? player.vx : 0;
+      const vy = player ? player.vy : 0;
+      const webglCanvas = window.daEr3D.renderFrame(
+        angle,
+        vx,
+        vy,
+        globalTime,
+        overdriveActive,
+        alpha < 1 ? 0 : dashProg
+      );
+      if (webglCanvas) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.globalAlpha = alpha;
+        const size = 114;
+        ctx.drawImage(webglCanvas, -size / 2, -size / 2 - 4, size, size);
+        ctx.restore();
+        return;
+      }
+    }
+
     ctx.save();
     ctx.translate(x, y);
     ctx.globalAlpha = alpha;

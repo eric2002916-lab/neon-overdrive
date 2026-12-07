@@ -8,7 +8,15 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=4" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
   <div id="app">
@@ -95,7 +103,8 @@
     <main id="startScreen" class="overlay">
       <div class="menu-card">
         <div class="pilot-avatar">
-          <img src="assets/da_er_front.png?v=3" alt="大耳戰機駕駛員" />
+          <canvas id="pilot3dCanvas" width="180" height="180" aria-label="大耳 3D 模型預覽"></canvas>
+          <span class="badge-3d">3D</span>
         </div>
         <p class="eyebrow">CYBER KAWAII EDITION // 大耳蘿蔔星際特攻</p>
         <h1 class="game-title">
@@ -211,7 +220,8 @@
     </div>
   </div>
 
-  <script src="audio.js?v=3"></script>
-  <script src="game.js?v=3"></script>
+  <script type="module" src="da_er_3d.js?v=4"></script>
+  <script src="audio.js?v=4"></script>
+  <script src="game.js?v=4"></script>
 </body>
 </html>
