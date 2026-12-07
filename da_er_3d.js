@@ -198,13 +198,13 @@ class DaEr3DRenderer {
     const yaw = Math.PI / 2 - aimAngle;
     this.shipGroup.rotation.y = yaw;
 
-    // Subtle 3D pitch & roll banking based on velocity
+    // Crisp, subtle 3D banking (keeps visual grounded and tight)
     const speed = Math.hypot(vx, vy);
-    this.shipGroup.rotation.x = Math.max(-0.24, Math.min(0.24, vy * 0.00055));
-    this.shipGroup.rotation.z = Math.max(-0.28, Math.min(0.28, -vx * 0.00065));
+    this.shipGroup.rotation.x = Math.max(-0.14, Math.min(0.14, vy * 0.00028));
+    this.shipGroup.rotation.z = Math.max(-0.16, Math.min(0.16, -vx * 0.00032));
 
-    // Cute lively hop + 360° barrel roll during Phase Dash
-    this.bunnyGroup.position.y = Math.sin(time * 8 + speed * 0.005) * 0.055;
+    // Gentle idle hop + 360° barrel roll during Phase Dash
+    this.bunnyGroup.position.y = Math.sin(time * 7 + speed * 0.003) * 0.032;
     this.bunnyGroup.rotation.z = dashProgress > 0 ? dashProgress * Math.PI * 2 : 0;
 
     // Thruster flicker

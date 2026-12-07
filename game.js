@@ -309,17 +309,18 @@
       vx: 0,
       vy: 0,
       angle: -Math.PI / 2,
-      radius: 17,
-      speed: 355,
-      hp: 5,
-      maxHp: 5,
+      radius: 24,       // generous pickup radius
+      hurtRadius: 7,    // tiny bullet-hell safe core hitbox
+      speed: 370,
+      hp: 6,
+      maxHp: 6,
       invuln: 0,
       fireCd: 0,
       weapon: 'PULSE',
       weaponTimer: 0,
       earSway: 0,
       dashCd: 0,
-      dashMaxCd: 1.45,
+      dashMaxCd: 1.0,
       dashTime: 0,
       dashDx: 0,
       dashDy: 0,
@@ -385,14 +386,14 @@
     const isBossWave = wave % 5 === 0;
 
     if (isBossWave) {
-      waveEnemiesRemaining = 4 + Math.floor(wave * 0.6);
-      spawnTimer = 1.6;
+      waveEnemiesRemaining = 3 + Math.floor(wave * 0.4);
+      spawnTimer = 2.0;
       spawnBoss();
       sfx.playBossWarning();
       showBanner(`BOSS ALERT // WAVE ${String(wave).padStart(2, '0')}`, activeBoss.name, true, 2.5);
     } else {
-      waveEnemiesRemaining = 7 + wave * 3;
-      spawnTimer = 0.5;
+      waveEnemiesRemaining = 5 + wave * 2;
+      spawnTimer = 0.65;
       showBanner(`WAVE ${String(wave).padStart(2, '0')}`, wave === 1 ? 'HOP IN!' : 'CYBER BOTS INCOMING', false, 1.8);
     }
   }
@@ -410,21 +411,21 @@
     let type = forcedType;
     if (!type) {
       const r = Math.random();
-      if (wave >= 4 && r < 0.16) type = 'PHANTOM';
-      else if (wave >= 3 && r < 0.34) type = 'ORBITER';
-      else if (wave >= 2 && r < 0.56) type = 'SPLITTER';
-      else if (r < 0.78) type = 'SNIPER';
+      if (wave >= 4 && r < 0.14) type = 'PHANTOM';
+      else if (wave >= 3 && r < 0.30) type = 'ORBITER';
+      else if (wave >= 2 && r < 0.50) type = 'SPLITTER';
+      else if (r < 0.72) type = 'SNIPER';
       else type = 'DRIFTER';
     }
 
-    const scale = 1 + (wave - 1) * 0.12;
+    const scale = 1 + (wave - 1) * 0.08;
     const defs = {
-      DRIFTER: { hp: 22 * scale, r: 15, speed: 155 + wave * 4, color: '#5ce1ff', score: 100 },
-      SNIPER: { hp: 30 * scale, r: 17, speed: 110, color: '#ffe066', score: 160 },
-      SPLITTER: { hp: 46 * scale, r: 21, speed: 95, color: '#ff7eb6', score: 210 },
-      MINI: { hp: 14 * scale, r: 10, speed: 205, color: '#ffb3d6', score: 65 },
-      ORBITER: { hp: 58 * scale, r: 22, speed: 85, color: '#c48bff', score: 260 },
-      PHANTOM: { hp: 40 * scale, r: 16, speed: 140, color: '#5effb2', score: 240 }
+      DRIFTER: { hp: 18 * scale, r: 19, speed: 118 + wave * 3, color: '#5ce1ff', score: 100 },
+      SNIPER: { hp: 24 * scale, r: 21, speed: 92, color: '#ffe066', score: 160 },
+      SPLITTER: { hp: 36 * scale, r: 25, speed: 78, color: '#ff7eb6', score: 210 },
+      MINI: { hp: 11 * scale, r: 14, speed: 155, color: '#ffb3d6', score: 65 },
+      ORBITER: { hp: 46 * scale, r: 26, speed: 72, color: '#c48bff', score: 260 },
+      PHANTOM: { hp: 32 * scale, r: 20, speed: 112, color: '#5effb2', score: 240 }
     };
 
     const d = defs[type];
@@ -441,9 +442,9 @@
       color: d.color,
       score: d.score,
       angle: 0,
-      shootCd: 1.0 + Math.random() * 1.4,
+      shootCd: 1.5 + Math.random() * 1.4,
       dashState: 0,
-      dashTimer: 1.4 + Math.random(),
+      dashTimer: 1.8 + Math.random(),
       hitFlash: 0
     });
   }
@@ -452,7 +453,7 @@
     const tier = Math.floor(wave / 5);
     const names = ['MECHA MOCHI', 'ASTRO PUDDING', 'CYBER BERRY', 'OMEGA BUNBOT'];
     const name = names[(tier - 1) % names.length] + (tier > names.length ? ` MK-${tier}` : '');
-    const maxHp = 650 + tier * 420;
+    const maxHp = 520 + tier * 340;
     const boss = {
       type: 'BOSS',
       name,
@@ -462,13 +463,13 @@
       vy: 0,
       hp: maxHp,
       maxHp,
-      radius: 48,
-      speed: 78,
+      radius: 54,
+      speed: 72,
       color: '#ff7eb6',
       score: 2500 * tier,
       angle: 0,
       phaseTimer: 0,
-      shootCd: 1.2,
+      shootCd: 1.5,
       spiralAngle: 0,
       hitFlash: 0
     };
@@ -477,14 +478,14 @@
   }
 
   function maybeDropPickup(x, y, isBoss = false) {
-    const chance = isBoss ? 1 : 0.18;
+    const chance = isBoss ? 1 : 0.26;
     if (Math.random() > chance) return;
 
     const pool = ['SCATTER', 'RAIL', 'SWARM', 'OVERDRIVE', 'NOVA', 'REPAIR'];
     let kind;
     if (isBoss) {
       kind = player.hp < player.maxHp ? 'REPAIR' : 'NOVA';
-    } else if (player.hp <= 2 && Math.random() < 0.35) {
+    } else if (player.hp <= 3 && Math.random() < 0.45) {
       kind = 'REPAIR';
     } else {
       kind = pool[Math.floor(Math.random() * pool.length)];
@@ -710,7 +711,7 @@
     score += pts;
 
     if (!overdriveActive) {
-      overdriveCharge = Math.min(100, overdriveCharge + (isBoss ? 50 : 6.5));
+      overdriveCharge = Math.min(100, overdriveCharge + (isBoss ? 60 : 9.5));
     }
 
     sfx.playExplosion(isBoss ? 2.8 : 1.0);
@@ -739,17 +740,17 @@
   function damagePlayer() {
     if (!player || player.invuln > 0) return;
     player.hp -= 1;
-    player.invuln = 1.35;
+    player.invuln = 1.7;
     combo = 1;
     comboTimer = 0;
 
     sfx.playDamage();
-    addShake(13, 0.28);
-    spawnShockwave(player.x, player.y, 120, '#ff7eb6', 4);
+    addShake(11, 0.24);
+    spawnShockwave(player.x, player.y, 140, '#ff7eb6', 4);
     spawnParticles(player.x, player.y, '#ff7eb6', 24, 260, 3.6);
     renderHullPips();
 
-    enemyBullets = enemyBullets.filter((b) => dist(player.x, player.y, b.x, b.y) > 155);
+    enemyBullets = enemyBullets.filter((b) => dist(player.x, player.y, b.x, b.y) > 230);
 
     if (player.hp <= 0) {
       endGame();
@@ -932,17 +933,18 @@
         }
       }
 
-      const spd = overdriveActive ? player.speed * 1.24 : player.speed;
-      player.vx += (mx * spd - player.vx) * Math.min(1, dt * 15);
-      player.vy += (my * spd - player.vy) * Math.min(1, dt * 15);
+      const spd = overdriveActive ? player.speed * 1.2 : player.speed;
+      // Crisp, tight, zero-drift arcade movement (no floaty inertia!)
+      player.vx = mx * spd;
+      player.vy = my * spd;
       player.x += player.vx * dt;
       player.y += player.vy * dt;
     }
 
-    // Animate big ears fluttering smoothly based on speed
+    // Animate subtle ear sway
     const moveSpd = Math.hypot(player.vx, player.vy);
-    const targetSway = Math.sin(globalTime * (8 + moveSpd * 0.018)) * (0.14 + Math.min(0.24, moveSpd / 1200));
-    player.earSway += (targetSway - player.earSway) * Math.min(1, dt * 14);
+    const targetSway = Math.sin(globalTime * (8 + moveSpd * 0.015)) * (0.08 + Math.min(0.14, moveSpd / 1600));
+    player.earSway += (targetSway - player.earSway) * Math.min(1, dt * 16);
 
     const pad = 24;
     player.x = clamp(player.x, pad, W - pad);
@@ -973,7 +975,7 @@
       if (spawnTimer <= 0) {
         spawnEnemy();
         waveEnemiesRemaining--;
-        spawnTimer = Math.max(0.28, 1.15 - wave * 0.055);
+        spawnTimer = Math.max(0.45, 1.35 - wave * 0.045);
       }
     } else if (enemies.length === 0) {
       waveClearDelay += dt;
@@ -990,7 +992,7 @@
 
       if (b.homing && enemies.length > 0) {
         let nearest = null;
-        let bestD = 450;
+        let bestD = 500;
         for (let j = 0; j < enemies.length; j++) {
           const d = dist(b.x, b.y, enemies[j].x, enemies[j].y);
           if (d < bestD) {
@@ -1005,11 +1007,10 @@
           let diff = desired - curAng;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
-          const nextAng = curAng + clamp(diff, -dt * 8.5, dt * 8.5);
+          const nextAng = curAng + clamp(diff, -dt * 9.5, dt * 9.5);
           b.vx = Math.cos(nextAng) * curSpd;
           b.vy = Math.sin(nextAng) * curSpd;
         }
-        // Subtle sparkle trail for golden homing radishes
         if (Math.random() < 0.35) {
           particles.push({
             x: b.x,
@@ -1033,12 +1034,13 @@
         continue;
       }
 
+      // Generous enemy hit detection (+10px hit-assist so radish shots connect crisply!)
       let consumed = false;
       for (let j = enemies.length - 1; j >= 0; j--) {
         const e = enemies[j];
         if (e.hp <= 0) continue;
-        if (dist(b.x, b.y, e.x, e.y) < b.radius + e.radius) {
-          damageEnemy(e, b.damage, b.color);
+        if (dist(b.x, b.y, e.x, e.y) < b.radius + e.radius + 10) {
+          damageEnemy(e, b.damage * 1.25, b.color);
           if (e.hp <= 0) {
             enemies.splice(j, 1);
           }
@@ -1070,43 +1072,43 @@
         e.y += e.vy * eDt;
       } else if (e.type === 'SNIPER') {
         e.angle = angToPlayer;
-        const desiredDist = 270;
+        const desiredDist = 285;
         const dir = dToPlayer > desiredDist ? 1 : dToPlayer < desiredDist - 60 ? -0.7 : 0;
         e.x += Math.cos(angToPlayer) * e.speed * dir * eDt;
         e.y += Math.sin(angToPlayer) * e.speed * dir * eDt;
 
         e.shootCd -= eDt;
         if (e.shootCd <= 0) {
-          e.shootCd = 2.1;
+          e.shootCd = 2.6;
           enemyBullets.push({
             x: e.x + Math.cos(angToPlayer) * 18,
             y: e.y + Math.sin(angToPlayer) * 18,
-            vx: Math.cos(angToPlayer) * 410,
-            vy: Math.sin(angToPlayer) * 410,
-            radius: 5.5,
+            vx: Math.cos(angToPlayer) * 290,
+            vy: Math.sin(angToPlayer) * 290,
+            radius: 5,
             color: '#ffe066',
-            life: 3.5
+            life: 4.0
           });
         }
       } else if (e.type === 'ORBITER') {
-        e.angle += eDt * 1.6;
+        e.angle += eDt * 1.4;
         const strafe = angToPlayer + Math.PI / 2;
-        e.x += (Math.cos(angToPlayer) * 0.45 + Math.cos(strafe) * 0.75) * e.speed * eDt;
-        e.y += (Math.sin(angToPlayer) * 0.45 + Math.sin(strafe) * 0.75) * e.speed * eDt;
+        e.x += (Math.cos(angToPlayer) * 0.4 + Math.cos(strafe) * 0.7) * e.speed * eDt;
+        e.y += (Math.sin(angToPlayer) * 0.4 + Math.sin(strafe) * 0.7) * e.speed * eDt;
 
         e.shootCd -= eDt;
         if (e.shootCd <= 0) {
-          e.shootCd = 1.85;
+          e.shootCd = 2.35;
           for (let k = 0; k < 4; k++) {
             const a = e.angle + (Math.PI / 2) * k;
             enemyBullets.push({
               x: e.x,
               y: e.y,
-              vx: Math.cos(a) * 255,
-              vy: Math.sin(a) * 255,
-              radius: 5.5,
+              vx: Math.cos(a) * 185,
+              vy: Math.sin(a) * 185,
+              radius: 5,
               color: '#c48bff',
-              life: 4.0
+              life: 4.5
             });
           }
         }
@@ -1114,46 +1116,46 @@
         e.angle = angToPlayer;
         e.dashTimer -= eDt;
         if (e.dashState === 0) {
-          e.x += Math.cos(angToPlayer) * e.speed * 0.7 * eDt;
-          e.y += Math.sin(angToPlayer) * e.speed * 0.7 * eDt;
+          e.x += Math.cos(angToPlayer) * e.speed * 0.65 * eDt;
+          e.y += Math.sin(angToPlayer) * e.speed * 0.65 * eDt;
           if (e.dashTimer <= 0) {
             e.dashState = 1;
-            e.dashTimer = 0.35;
-            e.vx = Math.cos(angToPlayer) * 500;
-            e.vy = Math.sin(angToPlayer) * 500;
+            e.dashTimer = 0.34;
+            e.vx = Math.cos(angToPlayer) * 370;
+            e.vy = Math.sin(angToPlayer) * 370;
           }
         } else {
           e.x += e.vx * eDt;
           e.y += e.vy * eDt;
           if (e.dashTimer <= 0) {
             e.dashState = 0;
-            e.dashTimer = 1.6;
+            e.dashTimer = 2.0;
           }
         }
       } else if (e.type === 'BOSS') {
-        e.angle += eDt * 0.7;
+        e.angle += eDt * 0.65;
         e.phaseTimer += eDt;
-        const targetX = W / 2 + Math.cos(e.phaseTimer * 0.7) * Math.min(220, W * 0.26);
-        const targetY = Math.min(185, H * 0.25) + Math.sin(e.phaseTimer * 1.1) * 52;
-        e.x += (targetX - e.x) * Math.min(1, eDt * 2.2);
-        e.y += (targetY - e.y) * Math.min(1, eDt * 2.2);
+        const targetX = W / 2 + Math.cos(e.phaseTimer * 0.65) * Math.min(220, W * 0.26);
+        const targetY = Math.min(185, H * 0.25) + Math.sin(e.phaseTimer * 1.0) * 50;
+        e.x += (targetX - e.x) * Math.min(1, eDt * 2.0);
+        e.y += (targetY - e.y) * Math.min(1, eDt * 2.0);
 
         e.shootCd -= eDt;
         if (e.shootCd <= 0) {
           const enraged = e.hp < e.maxHp * 0.5;
-          e.shootCd = enraged ? 0.56 : 0.84;
-          e.spiralAngle += 0.38;
-          const count = enraged ? 10 : 7;
+          e.shootCd = enraged ? 0.78 : 1.08;
+          e.spiralAngle += 0.36;
+          const count = enraged ? 8 : 6;
           for (let k = 0; k < count; k++) {
             const a = e.spiralAngle + (Math.PI * 2 * k) / count;
             enemyBullets.push({
               x: e.x,
               y: e.y,
-              vx: Math.cos(a) * (enraged ? 275 : 225),
-              vy: Math.sin(a) * (enraged ? 275 : 225),
-              radius: 6,
+              vx: Math.cos(a) * (enraged ? 215 : 175),
+              vy: Math.sin(a) * (enraged ? 215 : 175),
+              radius: 5.5,
               color: enraged ? '#ffe066' : '#ff7eb6',
-              life: 5.0
+              life: 5.5
             });
           }
         }
@@ -1166,7 +1168,8 @@
         if (e.y > H + 80) e.y = H + 80;
       }
 
-      if (dist(e.x, e.y, player.x, player.y) < e.radius + player.radius - 4) {
+      // Tight, forgiving player hurtbox against enemy contact
+      if (dist(e.x, e.y, player.x, player.y) < e.radius * 0.72 + player.hurtRadius) {
         damagePlayer();
       }
     }
@@ -1183,7 +1186,8 @@
         continue;
       }
 
-      if (dist(b.x, b.y, player.x, player.y) < b.radius + player.radius - 4) {
+      // Tight bullet-hell player hurtbox (grazing feels great!)
+      if (dist(b.x, b.y, player.x, player.y) < b.radius * 0.8 + player.hurtRadius) {
         enemyBullets.splice(i, 1);
         damagePlayer();
       }
