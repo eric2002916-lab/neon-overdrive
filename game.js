@@ -1,4 +1,4 @@
-/* NEON OVERDRIVE — Core 60FPS Neon Arcade Shooter Engine */
+/* NEON OVERDRIVE — Cyber-Kawaii Big-Ear & Radish Missile Edition */
 (() => {
   'use strict';
 
@@ -62,12 +62,35 @@
   const touchOverdriveBtn = document.getElementById('touchOverdrive');
 
   const STORAGE_KEY = 'neon_overdrive_scores_v1';
+
+  // 4 Distinct Cyber-Radish Weapons
   const WEAPONS = {
-    PULSE: { name: 'PULSE CANNON', color: '#00f0ff', fireRate: 0.115 },
-    SCATTER: { name: 'SCATTER BLASTER', color: '#ffb800', fireRate: 0.24 },
-    RAIL: { name: 'PLASMA RAIL', color: '#39ff88', fireRate: 0.34 },
-    SWARM: { name: 'HOMING SWARM', color: '#ff4d94', fireRate: 0.21 }
+    PULSE: {
+      name: '紅蘿蔔連射',
+      radishType: 'CARROT',
+      color: '#ff8c42',
+      fireRate: 0.13
+    },
+    SCATTER: {
+      name: '櫻桃蘿蔔散射',
+      radishType: 'CHERRY',
+      color: '#ff7eb6',
+      fireRate: 0.25
+    },
+    RAIL: {
+      name: '白蘿蔔貫穿砲',
+      radishType: 'DAIKON',
+      color: '#c9f6ff',
+      fireRate: 0.34
+    },
+    SWARM: {
+      name: '黃金追蹤蘿蔔',
+      radishType: 'GOLDEN',
+      color: '#ffe066',
+      fireRate: 0.22
+    }
   };
+  const WEAPON_ORDER = ['PULSE', 'SCATTER', 'RAIL', 'SWARM'];
 
   let W = window.innerWidth;
   let H = window.innerHeight;
@@ -102,7 +125,7 @@
   };
 
   // Game State
-  let state = 'MENU'; // MENU | PLAYING | PAUSED | GAMEOVER
+  let state = 'MENU';
   let autoFire = true;
   let score = 0;
   let wave = 1;
@@ -112,13 +135,14 @@
   let comboTimer = 0;
   const COMBO_DURATION = 3.2;
 
+  let globalTime = 0;
   let shakeTime = 0;
   let shakeMag = 0;
   let hitStop = 0;
   let bannerTimer = 0;
 
   // Overdrive State
-  let overdriveCharge = 0; // 0..100
+  let overdriveCharge = 0;
   let overdriveActive = false;
   let overdriveTimer = 0;
   const OVERDRIVE_DURATION = 6.5;
@@ -142,14 +166,17 @@
 
   function initStars() {
     stars = [];
-    const count = 95;
-    for (let i = 0; i < count; i++) {
+    const starColors = ['#ffffff', '#9eeeff', '#ffc2e2', '#fff1a8'];
+    for (let i = 0; i < 105; i++) {
       stars.push({
         x: Math.random() * W,
         y: Math.random() * H,
-        r: Math.random() * 1.6 + 0.4,
+        r: Math.random() * 2.1 + 0.6,
         depth: Math.random() * 0.7 + 0.3,
-        alpha: Math.random() * 0.55 + 0.18
+        alpha: Math.random() * 0.65 + 0.2,
+        twinkle: Math.random() * Math.PI * 2,
+        isSparkle: Math.random() < 0.25,
+        color: starColors[Math.floor(Math.random() * starColors.length)]
       });
     }
   }
@@ -187,7 +214,7 @@
     if (!list.length) {
       const li = document.createElement('li');
       li.className = 'hs-empty';
-      li.textContent = '尚無紀錄 — 展開你的第一場戰鬥！';
+      li.textContent = '尚無紀錄 — 駕駛大耳戰機展開第一場戰鬥！';
       el.appendChild(li);
       return;
     }
@@ -199,7 +226,6 @@
   }
   renderScoreList(startScoreList);
 
-  // Utility
   function clamp(v, min, max) {
     return v < min ? min : v > max ? max : v;
   }
@@ -221,7 +247,7 @@
     shakeTime = Math.max(shakeTime, time);
   }
 
-  function spawnParticles(x, y, color, count = 14, speed = 220, size = 3) {
+  function spawnParticles(x, y, color, count = 14, speed = 220, size = 3.2) {
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
       const spd = (0.25 + Math.random() * 0.95) * speed;
@@ -230,10 +256,11 @@
         y,
         vx: Math.cos(angle) * spd,
         vy: Math.sin(angle) * spd,
-        life: 0.25 + Math.random() * 0.42,
-        maxLife: 0.65,
-        size: size * (0.5 + Math.random() * 0.9),
-        color
+        life: 0.28 + Math.random() * 0.42,
+        maxLife: 0.68,
+        size: size * (0.6 + Math.random() * 0.85),
+        color,
+        star: Math.random() < 0.42
       });
     }
   }
@@ -246,8 +273,8 @@
       maxR,
       color,
       width,
-      life: 0.35,
-      maxLife: 0.35
+      life: 0.36,
+      maxLife: 0.36
     });
   }
 
@@ -259,12 +286,12 @@
       text,
       color,
       size,
-      life: 0.78,
-      maxLife: 0.78
+      life: 0.82,
+      maxLife: 0.82
     });
   }
 
-  // Player Factory
+  // Player Factory (Big-Ear Cyber Bunny Fighter)
   function createPlayer() {
     return {
       x: W / 2,
@@ -272,16 +299,17 @@
       vx: 0,
       vy: 0,
       angle: -Math.PI / 2,
-      radius: 15,
-      speed: 350,
+      radius: 17,
+      speed: 355,
       hp: 5,
       maxHp: 5,
       invuln: 0,
       fireCd: 0,
       weapon: 'PULSE',
       weaponTimer: 0,
+      earSway: 0,
       dashCd: 0,
-      dashMaxCd: 1.5,
+      dashMaxCd: 1.45,
       dashTime: 0,
       dashDx: 0,
       dashDy: 0,
@@ -310,9 +338,9 @@
     hudComboBar.style.width = `${clamp((comboTimer / COMBO_DURATION) * 100, 0, 100)}%`;
 
     const wInfo = WEAPONS[player.weapon] || WEAPONS.PULSE;
-    hudWeapon.textContent = player.weapon === 'PULSE'
-      ? wInfo.name
-      : `${wInfo.name} (${Math.ceil(player.weaponTimer)}s)`;
+    hudWeapon.textContent = player.weaponTimer > 0
+      ? `${wInfo.name} (${Math.ceil(player.weaponTimer)}s)`
+      : wInfo.name;
     hudWeapon.style.color = wInfo.color;
 
     const dashPct = clamp(1 - player.dashCd / player.dashMaxCd, 0, 1) * 100;
@@ -321,7 +349,7 @@
     if (overdriveActive) {
       const odPct = clamp((overdriveTimer / OVERDRIVE_DURATION) * 100, 0, 100);
       overdriveBarFill.style.width = `${odPct}%`;
-      overdriveStatus.textContent = 'ACTIVE!';
+      overdriveStatus.textContent = 'OVERDRIVE!';
       overdriveGroup.classList.add('ready');
     } else {
       overdriveBarFill.style.width = `${clamp(overdriveCharge, 0, 100)}%`;
@@ -351,11 +379,11 @@
       spawnTimer = 1.6;
       spawnBoss();
       sfx.playBossWarning();
-      showBanner(`WARNING // WAVE ${String(wave).padStart(2, '0')}`, activeBoss.name, true, 2.5);
+      showBanner(`BOSS ALERT // WAVE ${String(wave).padStart(2, '0')}`, activeBoss.name, true, 2.5);
     } else {
       waveEnemiesRemaining = 7 + wave * 3;
       spawnTimer = 0.5;
-      showBanner(`WAVE ${String(wave).padStart(2, '0')}`, wave === 1 ? 'ENGAGE' : 'HOSTILES INCOMING', false, 1.8);
+      showBanner(`WAVE ${String(wave).padStart(2, '0')}`, wave === 1 ? 'HOP IN!' : 'CYBER BOTS INCOMING', false, 1.8);
     }
   }
 
@@ -381,12 +409,12 @@
 
     const scale = 1 + (wave - 1) * 0.12;
     const defs = {
-      DRIFTER: { hp: 22 * scale, r: 14, speed: 155 + wave * 4, color: '#00f0ff', score: 100 },
-      SNIPER: { hp: 30 * scale, r: 16, speed: 110, color: '#ffb800', score: 160 },
-      SPLITTER: { hp: 46 * scale, r: 20, speed: 95, color: '#ff4d94', score: 210 },
-      MINI: { hp: 14 * scale, r: 9, speed: 210, color: '#ff7eb3', score: 65 },
-      ORBITER: { hp: 58 * scale, r: 21, speed: 85, color: '#ff2e63', score: 260 },
-      PHANTOM: { hp: 40 * scale, r: 15, speed: 140, color: '#63a4ff', score: 240 }
+      DRIFTER: { hp: 22 * scale, r: 15, speed: 155 + wave * 4, color: '#5ce1ff', score: 100 },
+      SNIPER: { hp: 30 * scale, r: 17, speed: 110, color: '#ffe066', score: 160 },
+      SPLITTER: { hp: 46 * scale, r: 21, speed: 95, color: '#ff7eb6', score: 210 },
+      MINI: { hp: 14 * scale, r: 10, speed: 205, color: '#ffb3d6', score: 65 },
+      ORBITER: { hp: 58 * scale, r: 22, speed: 85, color: '#c48bff', score: 260 },
+      PHANTOM: { hp: 40 * scale, r: 16, speed: 140, color: '#5effb2', score: 240 }
     };
 
     const d = defs[type];
@@ -412,7 +440,7 @@
 
   function spawnBoss() {
     const tier = Math.floor(wave / 5);
-    const names = ['AETHER CORE', 'HYPERION NEXUS', 'SOLARIS VORTEX', 'OMEGA SINGULARITY'];
+    const names = ['MECHA MOCHI', 'ASTRO PUDDING', 'CYBER BERRY', 'OMEGA BUNBOT'];
     const name = names[(tier - 1) % names.length] + (tier > names.length ? ` MK-${tier}` : '');
     const maxHp = 650 + tier * 420;
     const boss = {
@@ -424,9 +452,9 @@
       vy: 0,
       hp: maxHp,
       maxHp,
-      radius: 46,
+      radius: 48,
       speed: 78,
-      color: '#ff2e63',
+      color: '#ff7eb6',
       score: 2500 * tier,
       angle: 0,
       phaseTimer: 0,
@@ -439,7 +467,7 @@
   }
 
   function maybeDropPickup(x, y, isBoss = false) {
-    const chance = isBoss ? 1 : 0.14;
+    const chance = isBoss ? 1 : 0.18;
     if (Math.random() > chance) return;
 
     const pool = ['SCATTER', 'RAIL', 'SWARM', 'OVERDRIVE', 'NOVA', 'REPAIR'];
@@ -453,20 +481,20 @@
     }
 
     const colors = {
-      SCATTER: '#ffb800',
-      RAIL: '#39ff88',
-      SWARM: '#ff4d94',
-      OVERDRIVE: '#00f0ff',
-      NOVA: '#ff2e63',
-      REPAIR: '#39ff88'
+      SCATTER: '#ff7eb6',
+      RAIL: '#c9f6ff',
+      SWARM: '#ffe066',
+      OVERDRIVE: '#5ce1ff',
+      NOVA: '#ff8c42',
+      REPAIR: '#5effb2'
     };
 
     const labels = {
-      SCATTER: 'SPREAD',
-      RAIL: 'RAIL',
-      SWARM: 'SWARM',
-      OVERDRIVE: 'OD+',
-      NOVA: 'EMP',
+      SCATTER: '櫻桃蘿蔔',
+      RAIL: '白蘿蔔砲',
+      SWARM: '黃金蘿蔔',
+      OVERDRIVE: '能量+',
+      NOVA: '蘿蔔爆彈',
       REPAIR: '+HP'
     };
 
@@ -476,8 +504,8 @@
       kind,
       color: colors[kind],
       label: labels[kind],
-      radius: 13,
-      life: 11,
+      radius: 15,
+      life: 12,
       pulse: Math.random() * Math.PI * 2
     });
   }
@@ -511,11 +539,11 @@
     player.dashDy = dy;
     player.dashTime = 0.17;
     player.dashCd = overdriveActive ? player.dashMaxCd * 0.55 : player.dashMaxCd;
-    player.invuln = Math.max(player.invuln, 0.28);
+    player.invuln = Math.max(player.invuln, 0.3);
 
     sfx.playDash();
-    spawnShockwave(player.x, player.y, 64, '#00f0ff', 2.5);
-    spawnParticles(player.x, player.y, '#00f0ff', 14, 240, 2.5);
+    spawnShockwave(player.x, player.y, 68, '#5ce1ff', 2.8);
+    spawnParticles(player.x, player.y, '#ff7eb6', 14, 240, 3);
   }
 
   function triggerOverdrive() {
@@ -527,14 +555,13 @@
     overdriveTimer = OVERDRIVE_DURATION;
     sfx.playOverdrive();
     sfx.setOverdrive(true);
-    addShake(12, 0.35);
-    spawnShockwave(player.x, player.y, Math.max(W, H) * 0.55, '#ffb800', 5);
-    showBanner('MAXIMUM POWER', 'OVERDRIVE ENGAGED', false, 1.3);
+    addShake(11, 0.32);
+    spawnShockwave(player.x, player.y, Math.max(W, H) * 0.55, '#ffe066', 5);
+    showBanner('GOLDEN RADISH MODE', 'OVERDRIVE 啟動！', false, 1.4);
 
-    // Clear nearby enemy bullets on activation
     enemyBullets = enemyBullets.filter((b) => {
-      if (dist(player.x, player.y, b.x, b.y) < 320) {
-        spawnParticles(b.x, b.y, '#ffb800', 4, 100, 2);
+      if (dist(player.x, player.y, b.x, b.y) < 340) {
+        spawnParticles(b.x, b.y, '#ffe066', 5, 110, 2.5);
         return false;
       }
       return true;
@@ -544,95 +571,109 @@
   function triggerEMP() {
     sfx.playExplosion(2.2);
     addShake(14, 0.35);
-    spawnShockwave(player.x, player.y, Math.max(W, H) * 0.7, '#ff2e63', 6);
-    enemyBullets.forEach((b) => spawnParticles(b.x, b.y, '#ff2e63', 3, 90, 2));
+    spawnShockwave(player.x, player.y, Math.max(W, H) * 0.7, '#ff8c42', 6);
+    enemyBullets.forEach((b) => spawnParticles(b.x, b.y, '#ff7eb6', 3, 95, 2.4));
     enemyBullets = [];
     enemies.forEach((e) => {
-      const dmg = e.type === 'BOSS' ? 140 : 120;
-      damageEnemy(e, dmg, '#ff2e63');
+      const dmg = e.type === 'BOSS' ? 145 : 125;
+      damageEnemy(e, dmg, '#ff8c42');
     });
-    spawnFloatingText(player.x, player.y - 26, 'EMP NOVA!', '#ff2e63', 18);
+    spawnFloatingText(player.x, player.y - 28, 'SUPER RADISH NOVA!', '#ffe066', 18);
+  }
+
+  function switchWeapon(weaponKey, timed = false) {
+    if (!player || !WEAPONS[weaponKey]) return;
+    player.weapon = weaponKey;
+    player.weaponTimer = timed ? 15 : 0;
+    spawnFloatingText(player.x, player.y - 26, WEAPONS[weaponKey].name, WEAPONS[weaponKey].color, 15);
   }
 
   function fireWeapon() {
     const w = player.weapon;
-    const rateMult = overdriveActive ? 0.52 : 1;
+    const rateMult = overdriveActive ? 0.54 : 1;
     player.fireCd = WEAPONS[w].fireRate * rateMult;
 
     const a = player.angle;
-    const muzzleX = player.x + Math.cos(a) * 18;
-    const muzzleY = player.y + Math.sin(a) * 18;
+    const muzzleX = player.x + Math.cos(a) * 20;
+    const muzzleY = player.y + Math.sin(a) * 20;
     sfx.playShoot(w);
 
     const dmgBoost = overdriveActive ? 1.55 : 1;
-    const color = overdriveActive ? '#ffb800' : WEAPONS[w].color;
+    const color = overdriveActive ? '#ffe066' : WEAPONS[w].color;
 
     if (w === 'PULSE') {
-      const perpX = -Math.sin(a) * 6;
-      const perpY = Math.cos(a) * 6;
+      // Twin crisp Orange Cyber Carrots
+      const perpX = -Math.sin(a) * 8;
+      const perpY = Math.cos(a) * 8;
       [-1, 1].forEach((side) => {
         bullets.push({
           x: muzzleX + perpX * side,
           y: muzzleY + perpY * side,
-          vx: Math.cos(a) * 840,
-          vy: Math.sin(a) * 840,
-          radius: 4,
+          vx: Math.cos(a) * 800,
+          vy: Math.sin(a) * 800,
+          radius: 7,
           damage: 13 * dmgBoost,
           color,
+          radishType: 'CARROT',
           pierce: overdriveActive ? 1 : 0,
-          life: 1.1,
+          life: 1.15,
           homing: false
         });
       });
     } else if (w === 'SCATTER') {
+      // 5-way Cute Round Cherry Radishes
       const pellets = overdriveActive ? 7 : 5;
-      const spread = 0.48;
+      const spread = 0.54;
       for (let i = 0; i < pellets; i++) {
         const offset = ((i / (pellets - 1)) - 0.5) * spread;
         const ang = a + offset;
         bullets.push({
           x: muzzleX,
           y: muzzleY,
-          vx: Math.cos(ang) * 760,
-          vy: Math.sin(ang) * 760,
-          radius: 4.5,
+          vx: Math.cos(ang) * 700,
+          vy: Math.sin(ang) * 700,
+          radius: 7.5,
           damage: 14 * dmgBoost,
           color,
+          radishType: 'CHERRY',
           pierce: 0,
-          life: 0.72,
+          life: 0.78,
           homing: false
         });
       }
     } else if (w === 'RAIL') {
+      // Giant Piercing White Daikon Torpedo
       bullets.push({
         x: muzzleX,
         y: muzzleY,
-        vx: Math.cos(a) * 1350,
-        vy: Math.sin(a) * 1350,
-        radius: 6,
-        damage: 44 * dmgBoost,
+        vx: Math.cos(a) * 1120,
+        vy: Math.sin(a) * 1120,
+        radius: 10,
+        damage: 45 * dmgBoost,
         color,
+        radishType: 'DAIKON',
         pierce: 5,
-        life: 0.85,
-        isRail: true,
+        life: 0.95,
         homing: false
       });
-      addShake(3.5, 0.08);
+      addShake(3.2, 0.08);
     } else if (w === 'SWARM') {
+      // Homing Golden/Purple Cyber Turnip Missiles
       const count = overdriveActive ? 4 : 3;
       for (let i = 0; i < count; i++) {
-        const offset = (i - (count - 1) / 2) * 0.35;
+        const offset = (i - (count - 1) / 2) * 0.38;
         const ang = a + offset;
         bullets.push({
           x: muzzleX,
           y: muzzleY,
-          vx: Math.cos(ang) * 460,
-          vy: Math.sin(ang) * 460,
-          radius: 4.5,
+          vx: Math.cos(ang) * 450,
+          vy: Math.sin(ang) * 450,
+          radius: 7.5,
           damage: 17 * dmgBoost,
           color,
+          radishType: 'GOLDEN',
           pierce: 0,
-          life: 2.1,
+          life: 2.2,
           homing: true
         });
       }
@@ -644,11 +685,10 @@
     e.hitFlash = 0.09;
     if (e.hp > 0) {
       sfx.playHit();
-      spawnParticles(e.x, e.y, hitColor, 4, 120, 2);
+      spawnParticles(e.x, e.y, hitColor, 4, 120, 2.5);
       return;
     }
 
-    // Enemy Destroyed
     const isBoss = e.type === 'BOSS';
     kills++;
     combo = Math.min(16, combo + 1);
@@ -667,9 +707,9 @@
     addShake(isBoss ? 18 : 5, isBoss ? 0.45 : 0.14);
     if (isBoss) hitStop = 0.09;
 
-    spawnParticles(e.x, e.y, e.color, isBoss ? 65 : 22, isBoss ? 380 : 250, isBoss ? 4.5 : 3);
-    spawnShockwave(e.x, e.y, isBoss ? 190 : e.radius * 3.1, e.color, isBoss ? 5 : 2.5);
-    spawnFloatingText(e.x, e.y - 10, `+${pts.toLocaleString()}`, overdriveActive ? '#ffb800' : e.color, isBoss ? 22 : 13);
+    spawnParticles(e.x, e.y, e.color, isBoss ? 68 : 22, isBoss ? 380 : 250, isBoss ? 5 : 3.4);
+    spawnShockwave(e.x, e.y, isBoss ? 195 : e.radius * 3.1, e.color, isBoss ? 5 : 2.6);
+    spawnFloatingText(e.x, e.y - 10, `+${pts.toLocaleString()}`, overdriveActive ? '#ffe066' : e.color, isBoss ? 22 : 13);
 
     maybeDropPickup(e.x, e.y, isBoss);
 
@@ -682,7 +722,7 @@
 
     if (isBoss) {
       activeBoss = null;
-      showBanner('TARGET ELIMINATED', 'BOSS DESTROYED', false, 2.0);
+      showBanner('GREAT JOB!', 'BOSS 擊破！', false, 2.0);
     }
   }
 
@@ -694,13 +734,12 @@
     comboTimer = 0;
 
     sfx.playDamage();
-    addShake(14, 0.3);
-    spawnShockwave(player.x, player.y, 120, '#ff2e63', 4);
-    spawnParticles(player.x, player.y, '#ff2e63', 26, 280, 3.5);
+    addShake(13, 0.28);
+    spawnShockwave(player.x, player.y, 120, '#ff7eb6', 4);
+    spawnParticles(player.x, player.y, '#ff7eb6', 24, 260, 3.6);
     renderHullPips();
 
-    // Push nearby bullets away so player doesn't get trapped
-    enemyBullets = enemyBullets.filter((b) => dist(player.x, player.y, b.x, b.y) > 150);
+    enemyBullets = enemyBullets.filter((b) => dist(player.x, player.y, b.x, b.y) > 155);
 
     if (player.hp <= 0) {
       endGame();
@@ -778,7 +817,7 @@
     state = 'GAMEOVER';
     sfx.stopBGM();
     sfx.setOverdrive(false);
-    sfx.playExplosion(2.6);
+    sfx.playExplosion(2.5);
 
     const isRecord = saveScore(score, wave);
     finalScoreEl.textContent = Math.floor(score).toLocaleString();
@@ -797,13 +836,15 @@
 
   // Update Loop
   function update(dt) {
-    // Background star parallax
-    const driftSpeed = state === 'PLAYING' ? (overdriveActive ? 72 : 28) : 14;
+    globalTime += dt;
+
+    const driftSpeed = state === 'PLAYING' ? (overdriveActive ? 74 : 28) : 14;
     for (let i = 0; i < stars.length; i++) {
       const s = stars[i];
       s.y += driftSpeed * s.depth * dt;
-      if (s.y > H + 4) {
-        s.y = -4;
+      s.twinkle += dt * 3.2;
+      if (s.y > H + 6) {
+        s.y = -6;
         s.x = Math.random() * W;
       }
     }
@@ -825,7 +866,6 @@
       if (bannerTimer <= 0) banner.classList.add('hidden');
     }
 
-    // Overdrive timer
     if (overdriveActive) {
       overdriveTimer -= dt;
       if (overdriveTimer <= 0) {
@@ -836,7 +876,6 @@
 
     const enemyTimeScale = overdriveActive ? 0.48 : 1;
 
-    // Combo decay
     if (combo > 1) {
       comboTimer -= dt;
       if (comboTimer <= 0) {
@@ -845,14 +884,14 @@
       }
     }
 
-    // Player movement
     if (player.invuln > 0) player.invuln -= dt;
     if (player.dashCd > 0) player.dashCd = Math.max(0, player.dashCd - dt);
     if (player.fireCd > 0) player.fireCd -= dt;
 
-    if (player.weapon !== 'PULSE') {
+    if (player.weaponTimer > 0) {
       player.weaponTimer -= dt;
       if (player.weaponTimer <= 0) {
+        player.weaponTimer = 0;
         player.weapon = 'PULSE';
       }
     }
@@ -862,7 +901,7 @@
       const dashSpeed = 980;
       player.x += player.dashDx * dashSpeed * dt;
       player.y += player.dashDy * dashSpeed * dt;
-      player.afterimages.push({ x: player.x, y: player.y, angle: player.angle, life: 0.22 });
+      player.afterimages.push({ x: player.x, y: player.y, angle: player.angle, life: 0.24 });
     } else {
       let mx = 0;
       let my = 0;
@@ -890,25 +929,26 @@
       player.y += player.vy * dt;
     }
 
-    // Clamp to arena
-    const pad = 22;
+    // Animate big ears fluttering smoothly based on speed
+    const moveSpd = Math.hypot(player.vx, player.vy);
+    const targetSway = Math.sin(globalTime * (8 + moveSpd * 0.018)) * (0.14 + Math.min(0.24, moveSpd / 1200));
+    player.earSway += (targetSway - player.earSway) * Math.min(1, dt * 14);
+
+    const pad = 24;
     player.x = clamp(player.x, pad, W - pad);
     player.y = clamp(player.y, pad, H - pad);
 
-    // Update afterimages
     for (let i = player.afterimages.length - 1; i >= 0; i--) {
       player.afterimages[i].life -= dt;
       if (player.afterimages[i].life <= 0) player.afterimages.splice(i, 1);
     }
 
-    // Aiming
     if (isTouchDevice && touchInput.aiming) {
       player.angle = Math.atan2(touchInput.aimY, touchInput.aimX);
     } else {
       player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
     }
 
-    // Shooting
     const shouldFire = isTouchDevice
       ? (touchInput.aiming || autoFire)
       : (mouse.down || autoFire);
@@ -933,14 +973,14 @@
       }
     }
 
-    // Update Player Bullets
+    // Update Radish Missiles
     for (let i = bullets.length - 1; i >= 0; i--) {
       const b = bullets[i];
       b.life -= dt;
 
       if (b.homing && enemies.length > 0) {
         let nearest = null;
-        let bestD = 420;
+        let bestD = 450;
         for (let j = 0; j < enemies.length; j++) {
           const d = dist(b.x, b.y, enemies[j].x, enemies[j].y);
           if (d < bestD) {
@@ -959,17 +999,30 @@
           b.vx = Math.cos(nextAng) * curSpd;
           b.vy = Math.sin(nextAng) * curSpd;
         }
+        // Subtle sparkle trail for golden homing radishes
+        if (Math.random() < 0.35) {
+          particles.push({
+            x: b.x,
+            y: b.y,
+            vx: (Math.random() - 0.5) * 40,
+            vy: (Math.random() - 0.5) * 40,
+            life: 0.22,
+            maxLife: 0.22,
+            size: 2.6,
+            color: '#ffe066',
+            star: true
+          });
+        }
       }
 
       b.x += b.vx * dt;
       b.y += b.vy * dt;
 
-      if (b.life <= 0 || b.x < -50 || b.x > W + 50 || b.y < -50 || b.y > H + 50) {
+      if (b.life <= 0 || b.x < -60 || b.x > W + 60 || b.y < -60 || b.y > H + 60) {
         bullets.splice(i, 1);
         continue;
       }
 
-      // Check collision with enemies
       let consumed = false;
       for (let j = enemies.length - 1; j >= 0; j--) {
         const e = enemies[j];
@@ -1000,7 +1053,7 @@
       const dToPlayer = dist(e.x, e.y, player.x, player.y);
 
       if (e.type === 'DRIFTER' || e.type === 'MINI' || e.type === 'SPLITTER') {
-        e.angle += eDt * 3.2;
+        e.angle += eDt * 2.4;
         e.vx = Math.cos(angToPlayer) * e.speed;
         e.vy = Math.sin(angToPlayer) * e.speed;
         e.x += e.vx * eDt;
@@ -1018,15 +1071,15 @@
           enemyBullets.push({
             x: e.x + Math.cos(angToPlayer) * 18,
             y: e.y + Math.sin(angToPlayer) * 18,
-            vx: Math.cos(angToPlayer) * 420,
-            vy: Math.sin(angToPlayer) * 420,
-            radius: 5,
-            color: '#ffb800',
+            vx: Math.cos(angToPlayer) * 410,
+            vy: Math.sin(angToPlayer) * 410,
+            radius: 5.5,
+            color: '#ffe066',
             life: 3.5
           });
         }
       } else if (e.type === 'ORBITER') {
-        e.angle += eDt * 1.8;
+        e.angle += eDt * 1.6;
         const strafe = angToPlayer + Math.PI / 2;
         e.x += (Math.cos(angToPlayer) * 0.45 + Math.cos(strafe) * 0.75) * e.speed * eDt;
         e.y += (Math.sin(angToPlayer) * 0.45 + Math.sin(strafe) * 0.75) * e.speed * eDt;
@@ -1039,10 +1092,10 @@
             enemyBullets.push({
               x: e.x,
               y: e.y,
-              vx: Math.cos(a) * 260,
-              vy: Math.sin(a) * 260,
-              radius: 5,
-              color: '#ff2e63',
+              vx: Math.cos(a) * 255,
+              vy: Math.sin(a) * 255,
+              radius: 5.5,
+              color: '#c48bff',
               life: 4.0
             });
           }
@@ -1056,8 +1109,8 @@
           if (e.dashTimer <= 0) {
             e.dashState = 1;
             e.dashTimer = 0.35;
-            e.vx = Math.cos(angToPlayer) * 520;
-            e.vy = Math.sin(angToPlayer) * 520;
+            e.vx = Math.cos(angToPlayer) * 500;
+            e.vy = Math.sin(angToPlayer) * 500;
           }
         } else {
           e.x += e.vx * eDt;
@@ -1068,17 +1121,17 @@
           }
         }
       } else if (e.type === 'BOSS') {
-        e.angle += eDt * 0.9;
+        e.angle += eDt * 0.7;
         e.phaseTimer += eDt;
         const targetX = W / 2 + Math.cos(e.phaseTimer * 0.7) * Math.min(220, W * 0.26);
-        const targetY = Math.min(180, H * 0.25) + Math.sin(e.phaseTimer * 1.1) * 55;
+        const targetY = Math.min(185, H * 0.25) + Math.sin(e.phaseTimer * 1.1) * 52;
         e.x += (targetX - e.x) * Math.min(1, eDt * 2.2);
         e.y += (targetY - e.y) * Math.min(1, eDt * 2.2);
 
         e.shootCd -= eDt;
         if (e.shootCd <= 0) {
           const enraged = e.hp < e.maxHp * 0.5;
-          e.shootCd = enraged ? 0.55 : 0.82;
+          e.shootCd = enraged ? 0.56 : 0.84;
           e.spiralAngle += 0.38;
           const count = enraged ? 10 : 7;
           for (let k = 0; k < count; k++) {
@@ -1086,17 +1139,16 @@
             enemyBullets.push({
               x: e.x,
               y: e.y,
-              vx: Math.cos(a) * (enraged ? 280 : 230),
-              vy: Math.sin(a) * (enraged ? 280 : 230),
-              radius: 5.5,
-              color: enraged ? '#ffb800' : '#ff2e63',
+              vx: Math.cos(a) * (enraged ? 275 : 225),
+              vy: Math.sin(a) * (enraged ? 275 : 225),
+              radius: 6,
+              color: enraged ? '#ffe066' : '#ff7eb6',
               life: 5.0
             });
           }
         }
       }
 
-      // Keep non-bosses gently inside bounds once entered
       if (e.type !== 'BOSS') {
         if (e.x < -80) e.x = -80;
         if (e.x > W + 80) e.x = W + 80;
@@ -1104,8 +1156,7 @@
         if (e.y > H + 80) e.y = H + 80;
       }
 
-      // Player collision
-      if (dist(e.x, e.y, player.x, player.y) < e.radius + player.radius - 3) {
+      if (dist(e.x, e.y, player.x, player.y) < e.radius + player.radius - 4) {
         damagePlayer();
       }
     }
@@ -1122,7 +1173,7 @@
         continue;
       }
 
-      if (dist(b.x, b.y, player.x, player.y) < b.radius + player.radius - 3) {
+      if (dist(b.x, b.y, player.x, player.y) < b.radius + player.radius - 4) {
         enemyBullets.splice(i, 1);
         damagePlayer();
       }
@@ -1134,10 +1185,9 @@
       p.life -= dt;
       p.pulse += dt * 5;
 
-      // Magnetic pull toward player
       const d = dist(p.x, p.y, player.x, player.y);
-      if (d < 130) {
-        const pull = (1 - d / 130) * 320;
+      if (d < 140) {
+        const pull = (1 - d / 140) * 340;
         const a = Math.atan2(player.y - p.y, player.x - p.x);
         p.x += Math.cos(a) * pull * dt;
         p.y += Math.sin(a) * pull * dt;
@@ -1145,20 +1195,18 @@
 
       if (d < p.radius + player.radius + 4) {
         sfx.playPickup();
-        spawnShockwave(p.x, p.y, 60, p.color, 2.5);
+        spawnShockwave(p.x, p.y, 64, p.color, 2.8);
         if (p.kind === 'REPAIR') {
           player.hp = Math.min(player.maxHp, player.hp + 1);
           renderHullPips();
-          spawnFloatingText(p.x, p.y - 12, 'HULL REPAIRED', '#39ff88', 15);
+          spawnFloatingText(p.x, p.y - 12, 'HP 回復！', '#5effb2', 15);
         } else if (p.kind === 'OVERDRIVE') {
           overdriveCharge = Math.min(100, overdriveCharge + 35);
-          spawnFloatingText(p.x, p.y - 12, '+35% OVERDRIVE', '#00f0ff', 15);
+          spawnFloatingText(p.x, p.y - 12, '+35% 超載能量', '#5ce1ff', 15);
         } else if (p.kind === 'NOVA') {
           triggerEMP();
         } else {
-          player.weapon = p.kind;
-          player.weaponTimer = 14;
-          spawnFloatingText(p.x, p.y - 12, WEAPONS[p.kind].name, p.color, 16);
+          switchWeapon(p.kind, true);
         }
         pickups.splice(i, 1);
         continue;
@@ -1198,81 +1246,407 @@
     updateHUD();
   }
 
-  // Rendering Helpers
-  function drawPolygon(x, y, sides, r, rot, stroke, fill = null, lineWidth = 2.2) {
+  // ===== CYBER-KAWAII RENDERING HELPERS =====
+
+  function drawSparkle(x, y, r, color) {
+    ctx.fillStyle = color;
     ctx.beginPath();
-    for (let i = 0; i < sides; i++) {
-      const a = rot + (Math.PI * 2 * i) / sides;
-      const px = x + Math.cos(a) * r;
-      const py = y + Math.sin(a) * r;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
+    ctx.moveTo(x, y - r);
+    ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.quadraticCurveTo(x, y, x, y + r);
+    ctx.quadraticCurveTo(x, y, x - r, y);
+    ctx.quadraticCurveTo(x, y, x, y - r);
     ctx.closePath();
-    if (fill) {
-      ctx.fillStyle = fill;
-      ctx.fill();
-    }
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = lineWidth;
-    ctx.stroke();
+    ctx.fill();
   }
 
-  function drawShip(x, y, angle, color, alpha = 1) {
+  // Big-Ear Cyber Bunny Fighter (大耳科技可愛戰機)
+  function drawBigEarFighter(x, y, angle, accentColor, alpha = 1, earSway = 0, happy = false) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
     ctx.globalAlpha = alpha;
 
-    // Thruster glow
-    ctx.beginPath();
-    ctx.moveTo(-12, -5);
-    ctx.lineTo(-22 - Math.random() * 6, 0);
-    ctx.lineTo(-12, 5);
-    ctx.closePath();
-    ctx.fillStyle = overdriveActive ? '#ffb800' : '#00f0ff';
-    ctx.fill();
+    // Cute dual pastel plasma thrusters at back
+    const flame = 7 + Math.random() * 6;
+    [-6, 6].forEach((ty) => {
+      ctx.beginPath();
+      ctx.moveTo(-12, ty - 3.2);
+      ctx.lineTo(-14 - flame, ty);
+      ctx.lineTo(-12, ty + 3.2);
+      ctx.closePath();
+      ctx.fillStyle = overdriveActive ? '#ffe066' : '#5ce1ff';
+      ctx.fill();
+    });
 
-    // Ship hull
+    // BIG EXPRESSIVE CYBER EARS (大耳!) — sweeping gracefully on both sides
+    [-1, 1].forEach((side) => {
+      ctx.save();
+      ctx.translate(-3, side * 11);
+      // Slight dynamic flutter with movement
+      ctx.rotate(side * (0.42 + earSway));
+
+      // Outer glowing white/sky ear shell
+      ctx.beginPath();
+      ctx.ellipse(-6, side * 12, 7.5, 19, side * 0.25, 0, Math.PI * 2);
+      ctx.fillStyle = '#f5fbff';
+      ctx.fill();
+      ctx.strokeStyle = accentColor;
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+
+      // Inner neon pink ear glow
+      ctx.beginPath();
+      ctx.ellipse(-6, side * 13, 3.8, 12.5, side * 0.25, 0, Math.PI * 2);
+      ctx.fillStyle = overdriveActive ? '#ffe066' : '#ff8ec6';
+      ctx.fill();
+
+      // Tech ring band on ear
+      ctx.beginPath();
+      ctx.arc(-4, side * 7, 2.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#5ce1ff';
+      ctx.fill();
+
+      ctx.restore();
+    });
+
+    // Main Chubby Cyber-Pod Body
     ctx.beginPath();
-    ctx.moveTo(18, 0);
-    ctx.lineTo(-13, -12);
-    ctx.lineTo(-7, 0);
-    ctx.lineTo(-13, 12);
-    ctx.closePath();
-    ctx.fillStyle = '#071320';
+    ctx.ellipse(1, 0, 17, 14, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffffff';
     ctx.fill();
-    ctx.strokeStyle = color;
+    ctx.strokeStyle = accentColor;
     ctx.lineWidth = 2.4;
     ctx.stroke();
 
-    // Cockpit core
+    // Cute Dark-Tech Visor Helmet Window
     ctx.beginPath();
-    ctx.arc(3, 0, 3.2, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffffff';
+    ctx.ellipse(5, 0, 9.5, 9, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#151b38';
+    ctx.fill();
+    ctx.strokeStyle = '#5ce1ff';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Cute Digital Eyes inside Visor
+    ctx.strokeStyle = overdriveActive ? '#ffe066' : '#5ce1ff';
+    ctx.fillStyle = overdriveActive ? '#ffe066' : '#5ce1ff';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    if (happy || overdriveActive) {
+      // Happy ^ ^ eyes
+      [-4, 4].forEach((ey) => {
+        ctx.beginPath();
+        ctx.moveTo(5, ey - 2.2);
+        ctx.lineTo(8, ey);
+        ctx.lineTo(5, ey + 2.2);
+        ctx.stroke();
+      });
+    } else {
+      // Shiny kawaii dot eyes
+      [-4, 4].forEach((ey) => {
+        ctx.beginPath();
+        ctx.arc(6.5, ey, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(7.2, ey - 0.6, 0.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#5ce1ff';
+      });
+    }
+
+    // Rosy cyber-blush cheeks
+    ctx.fillStyle = 'rgba(255, 126, 182, 0.72)';
+    ctx.beginPath();
+    ctx.ellipse(3, -6.5, 1.8, 2.6, 0, 0, Math.PI * 2);
+    ctx.ellipse(3, 6.5, 1.8, 2.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Tiny glowing nose/cannon emitter tip
+    ctx.beginPath();
+    ctx.arc(17, 0, 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = overdriveActive ? '#ffe066' : '#ff8c42';
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  // Draw 4 Distinct Types of Cyber Radishes / Carrots (不同種類的蘿蔔導彈!)
+  function drawRadishMissile(b) {
+    const ang = Math.atan2(b.vy, b.vx);
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(ang);
+
+    const glow = overdriveActive ? '#ffe066' : b.color;
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = b.radishType === 'DAIKON' ? 18 : 11;
+
+    if (b.radishType === 'CARROT') {
+      // 1. 橘色科技紅蘿蔔 (Orange Cyber Carrot)
+      // Mint leaves at back
+      ctx.fillStyle = '#5effb2';
+      ctx.beginPath();
+      ctx.ellipse(-11, -3.5, 5, 2.2, -0.4, 0, Math.PI * 2);
+      ctx.ellipse(-12, 0, 5.5, 2.1, 0, 0, Math.PI * 2);
+      ctx.ellipse(-11, 3.5, 5, 2.2, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tapered carrot body
+      ctx.beginPath();
+      ctx.moveTo(11, 0);
+      ctx.quadraticCurveTo(3, -5.8, -8, -4.6);
+      ctx.quadraticCurveTo(-10, 0, -8, 4.6);
+      ctx.quadraticCurveTo(3, 5.8, 11, 0);
+      ctx.closePath();
+      ctx.fillStyle = overdriveActive ? '#ffe066' : '#ff8c42';
+      ctx.fill();
+      ctx.strokeStyle = '#ffd1a8';
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+
+      // Tech stripe ridges
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-2, -3.2);
+      ctx.lineTo(-2, 3.2);
+      ctx.moveTo(3, -2.2);
+      ctx.lineTo(3, 2.2);
+      ctx.stroke();
+    } else if (b.radishType === 'CHERRY') {
+      // 2. 粉紅圓圓櫻桃小蘿蔔 (Pink Cherry Radish)
+      ctx.fillStyle = '#5effb2';
+      ctx.beginPath();
+      ctx.ellipse(-9, -3, 4.5, 2.2, -0.5, 0, Math.PI * 2);
+      ctx.ellipse(-9, 3, 4.5, 2.2, 0.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cute plump round radish body
+      ctx.beginPath();
+      ctx.arc(0, 0, 6.8, 0, Math.PI * 2);
+      ctx.fillStyle = overdriveActive ? '#ffe066' : '#ff5ea8';
+      ctx.fill();
+      ctx.strokeStyle = '#ffd6ec';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // White pointy radish tip at front
+      ctx.beginPath();
+      ctx.moveTo(10.5, 0);
+      ctx.lineTo(4.5, -3.8);
+      ctx.lineTo(4.5, 3.8);
+      ctx.closePath();
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      // Gloss highlight
+      ctx.beginPath();
+      ctx.arc(-1.5, -2.5, 1.8, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.fill();
+    } else if (b.radishType === 'DAIKON') {
+      // 3. 貫穿巨型科技白蘿蔔 (Giant Piercing White Daikon)
+      // Lush neon-mint leaves at rear
+      ctx.fillStyle = '#4bffa5';
+      ctx.beginPath();
+      ctx.ellipse(-18, -5, 8, 3, -0.4, 0, Math.PI * 2);
+      ctx.ellipse(-20, 0, 9, 3.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(-18, 5, 8, 3, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Long glowing white daikon body
+      ctx.beginPath();
+      ctx.moveTo(18, 0);
+      ctx.quadraticCurveTo(6, -7.8, -14, -6.5);
+      ctx.quadraticCurveTo(-17, 0, -14, 6.5);
+      ctx.quadraticCurveTo(6, 7.8, 18, 0);
+      ctx.closePath();
+      ctx.fillStyle = '#f2fcff';
+      ctx.fill();
+      ctx.strokeStyle = '#5ce1ff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Mint-green cyber collar near leaves
+      ctx.fillStyle = 'rgba(94, 255, 178, 0.55)';
+      ctx.fillRect(-13, -5.2, 6, 10.4);
+
+      // Glowing core stripe
+      ctx.strokeStyle = '#5ce1ff';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-4, 0);
+      ctx.lineTo(12, 0);
+      ctx.stroke();
+    } else {
+      // 4. 黃金追蹤科技蘿蔔 (Golden Homing Cyber Radish)
+      ctx.fillStyle = '#5effb2';
+      ctx.beginPath();
+      ctx.ellipse(-11, -3.5, 5, 2.2, -0.45, 0, Math.PI * 2);
+      ctx.ellipse(-11, 3.5, 5, 2.2, 0.45, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sleek golden radish body with cyber fins
+      ctx.beginPath();
+      ctx.moveTo(12, 0);
+      ctx.quadraticCurveTo(2, -6.8, -8, -5.2);
+      ctx.quadraticCurveTo(-10, 0, -8, 5.2);
+      ctx.quadraticCurveTo(2, 6.8, 12, 0);
+      ctx.closePath();
+      ctx.fillStyle = '#ffe066';
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      // Purple/pink cyber core gem
+      ctx.beginPath();
+      ctx.arc(0, 0, 2.6, 0, Math.PI * 2);
+      ctx.fillStyle = '#ff7eb6';
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  // Cute Cyber-Bot Enemies (科技可愛幾何小怪 & Boss)
+  function drawCuteEnemy(e) {
+    const stroke = e.hitFlash > 0 ? '#ffffff' : e.color;
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    ctx.shadowColor = e.color;
+    ctx.shadowBlur = e.type === 'BOSS' ? 24 : 13;
+
+    if (e.type === 'BOSS') {
+      // Giant Cyber Mochi / BunBot Boss with rotating halo + cute digital face
+      ctx.save();
+      ctx.rotate(e.angle);
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = (Math.PI * 2 * i) / 8;
+        const r = i % 2 === 0 ? e.radius + 7 : e.radius - 3;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255, 126, 182, 0.22)';
+      ctx.fill();
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+      ctx.restore();
+
+      // Inner round cyber core
+      ctx.beginPath();
+      ctx.arc(0, 0, e.radius * 0.74, 0, Math.PI * 2);
+      ctx.fillStyle = '#1b1538';
+      ctx.fill();
+      ctx.strokeStyle = '#ffe066';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      // Cute grumpy or hurt digital face (> < when hit!)
+      ctx.strokeStyle = e.hitFlash > 0 ? '#ffe066' : '#ff7eb6';
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'round';
+      if (e.hitFlash > 0) {
+        // > <
+        ctx.beginPath();
+        ctx.moveTo(-16, -8);
+        ctx.lineTo(-9, -3);
+        ctx.lineTo(-16, 2);
+        ctx.moveTo(16, -8);
+        ctx.lineTo(9, -3);
+        ctx.lineTo(16, 2);
+        ctx.stroke();
+      } else {
+        // Glowing cyber eyes
+        ctx.fillStyle = '#ffe066';
+        ctx.beginPath();
+        ctx.arc(-12, -4, 4.5, 0, Math.PI * 2);
+        ctx.arc(12, -4, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Little cat-bot mouth (w)
+      ctx.beginPath();
+      ctx.arc(-4, 9, 4, 0, Math.PI);
+      ctx.arc(4, 9, 4, 0, Math.PI);
+      ctx.stroke();
+
+      ctx.restore();
+      return;
+    }
+
+    // Regular cute cyber-drones (rounded bodies + tiny visor eyes)
+    ctx.beginPath();
+    if (e.type === 'DRIFTER' || e.type === 'MINI') {
+      ctx.arc(0, 0, e.radius, 0, Math.PI * 2);
+    } else if (e.type === 'SNIPER') {
+      ctx.rotate(e.angle);
+      ctx.moveTo(e.radius + 2, 0);
+      ctx.quadraticCurveTo(-e.radius, -e.radius, -e.radius, 0);
+      ctx.quadraticCurveTo(-e.radius, e.radius, e.radius + 2, 0);
+    } else if (e.type === 'SPLITTER') {
+      ctx.roundRect(-e.radius, -e.radius * 0.85, e.radius * 2, e.radius * 1.7, 9);
+    } else if (e.type === 'ORBITER') {
+      ctx.rotate(e.angle);
+      ctx.roundRect(-e.radius * 0.85, -e.radius * 0.85, e.radius * 1.7, e.radius * 1.7, 10);
+    } else {
+      ctx.rotate(e.angle);
+      ctx.moveTo(e.radius, 0);
+      ctx.lineTo(-e.radius, -e.radius * 0.85);
+      ctx.lineTo(-e.radius * 0.35, 0);
+      ctx.lineTo(-e.radius, e.radius * 0.85);
+      ctx.closePath();
+    }
+
+    ctx.fillStyle = 'rgba(22, 24, 52, 0.85)';
+    ctx.fill();
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // Cute tiny glowing visor eyes on every bot
+    ctx.fillStyle = e.hitFlash > 0 ? '#ffffff' : e.color;
+    ctx.beginPath();
+    ctx.arc(-e.radius * 0.28, -1, Math.max(1.8, e.radius * 0.14), 0, Math.PI * 2);
+    ctx.arc(e.radius * 0.28, -1, Math.max(1.8, e.radius * 0.14), 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
   }
 
   function render() {
-    // Deep space background with subtle overdrive tint
-    ctx.fillStyle = overdriveActive ? '#0c0806' : '#05070d';
+    // Dreamy cyber-kawaii twilight space background
+    ctx.fillStyle = overdriveActive ? '#1b1126' : '#0d1024';
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle radial arena vignette
-    const grad = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.12, W / 2, H / 2, Math.max(W, H) * 0.72);
-    grad.addColorStop(0, overdriveActive ? 'rgba(255, 184, 0, 0.08)' : 'rgba(0, 240, 255, 0.05)');
-    grad.addColorStop(1, 'rgba(3, 5, 10, 0.78)');
+    const grad = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.1, W / 2, H / 2, Math.max(W, H) * 0.75);
+    grad.addColorStop(0, overdriveActive ? 'rgba(255, 224, 102, 0.12)' : 'rgba(92, 225, 255, 0.08)');
+    grad.addColorStop(0.55, overdriveActive ? 'rgba(255, 126, 182, 0.06)' : 'rgba(255, 126, 182, 0.04)');
+    grad.addColorStop(1, 'rgba(9, 10, 26, 0.82)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, H);
 
-    // Stars
+    // Twinkling pastel stars & 4-point sparkles
     for (let i = 0; i < stars.length; i++) {
       const s = stars[i];
-      ctx.fillStyle = `rgba(180, 225, 255, ${s.alpha})`;
-      ctx.fillRect(s.x, s.y, s.r, s.r);
+      const a = s.alpha * (0.65 + 0.35 * Math.sin(s.twinkle));
+      ctx.globalAlpha = a;
+      if (s.isSparkle) {
+        drawSparkle(s.x, s.y, s.r * 2.1, s.color);
+      } else {
+        ctx.fillStyle = s.color;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
+    ctx.globalAlpha = 1;
 
     ctx.save();
     if (shakeMag > 0.1) {
@@ -1281,10 +1655,6 @@
       ctx.translate(ox, oy);
     }
 
-    // Additive Glow Layer
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-
     // Shockwaves
     for (let i = 0; i < shockwaves.length; i++) {
       const sw = shockwaves[i];
@@ -1292,52 +1662,41 @@
       ctx.beginPath();
       ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
       ctx.strokeStyle = sw.color;
-      ctx.globalAlpha = alpha * 0.75;
+      ctx.globalAlpha = alpha * 0.8;
       ctx.lineWidth = sw.width * alpha;
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
 
-    // Pickups
+    // Pickups (Cute glowing cyber-bubbles)
     for (let i = 0; i < pickups.length; i++) {
       const p = pickups[i];
-      const pulseR = p.radius + Math.sin(p.pulse) * 2.5;
+      const pulseR = p.radius + Math.sin(p.pulse) * 2.4;
       ctx.save();
       ctx.shadowColor = p.color;
       ctx.shadowBlur = 14;
-      drawPolygon(p.x, p.y, 4, pulseR, p.pulse * 0.3, p.color, 'rgba(10,16,28,0.8)', 2.2);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, pulseR, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(20, 24, 52, 0.88)';
+      ctx.fill();
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
       ctx.fillStyle = '#ffffff';
-      ctx.font = '700 9px Orbitron, sans-serif';
+      ctx.font = '700 9px "Noto Sans TC", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(p.label, p.x, p.y);
       ctx.restore();
     }
 
-    // Player Bullets
+    // Radish Missiles
     for (let i = 0; i < bullets.length; i++) {
-      const b = bullets[i];
-      ctx.save();
-      ctx.shadowColor = b.color;
-      ctx.shadowBlur = b.isRail ? 16 : 10;
-      const ang = Math.atan2(b.vy, b.vx);
-      ctx.translate(b.x, b.y);
-      ctx.rotate(ang);
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = b.color;
-      ctx.lineWidth = b.isRail ? 3.5 : 2;
-      const len = b.isRail ? 26 : 12;
-      ctx.beginPath();
-      ctx.moveTo(-len, 0);
-      ctx.lineTo(len * 0.5, 0);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(len * 0.4, 0, b.radius * 0.65, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      drawRadishMissile(bullets[i]);
     }
 
-    // Enemy Bullets
+    // Enemy Bullets (glowing pastel orbs)
     for (let i = 0; i < enemyBullets.length; i++) {
       const b = enemyBullets[i];
       ctx.save();
@@ -1348,7 +1707,7 @@
       ctx.fillStyle = b.color;
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(b.x, b.y, b.radius * 0.45, 0, Math.PI * 2);
+      ctx.arc(b.x, b.y, b.radius * 0.48, 0, Math.PI * 2);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
       ctx.restore();
@@ -1356,94 +1715,71 @@
 
     // Enemies
     for (let i = 0; i < enemies.length; i++) {
-      const e = enemies[i];
-      const stroke = e.hitFlash > 0 ? '#ffffff' : e.color;
-      ctx.save();
-      ctx.shadowColor = e.color;
-      ctx.shadowBlur = e.type === 'BOSS' ? 24 : 14;
-
-      if (e.type === 'DRIFTER' || e.type === 'MINI') {
-        drawPolygon(e.x, e.y, 4, e.radius, e.angle, stroke, 'rgba(0, 240, 255, 0.12)', 2.4);
-      } else if (e.type === 'SNIPER') {
-        drawPolygon(e.x, e.y, 3, e.radius, e.angle, stroke, 'rgba(255, 184, 0, 0.14)', 2.4);
-      } else if (e.type === 'SPLITTER') {
-        drawPolygon(e.x, e.y, 6, e.radius, e.angle, stroke, 'rgba(255, 77, 148, 0.14)', 2.6);
-      } else if (e.type === 'ORBITER') {
-        drawPolygon(e.x, e.y, 8, e.radius, e.angle, stroke, 'rgba(255, 46, 99, 0.16)', 2.6);
-        drawPolygon(e.x, e.y, 4, e.radius * 0.5, -e.angle, '#ffffff', null, 1.5);
-      } else if (e.type === 'PHANTOM') {
-        ctx.translate(e.x, e.y);
-        ctx.rotate(e.angle);
-        ctx.beginPath();
-        ctx.moveTo(e.radius, 0);
-        ctx.lineTo(-e.radius, -e.radius * 0.85);
-        ctx.lineTo(-e.radius * 0.4, 0);
-        ctx.lineTo(-e.radius, e.radius * 0.85);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(99, 164, 255, 0.18)';
-        ctx.fill();
-        ctx.strokeStyle = stroke;
-        ctx.lineWidth = 2.4;
-        ctx.stroke();
-      } else if (e.type === 'BOSS') {
-        drawPolygon(e.x, e.y, 8, e.radius, e.angle, stroke, 'rgba(255, 46, 99, 0.16)', 3.5);
-        drawPolygon(e.x, e.y, 6, e.radius * 0.68, -e.angle * 1.4, '#ffb800', null, 2.2);
-        drawPolygon(e.x, e.y, 4, e.radius * 0.34, e.angle * 2, '#ffffff', 'rgba(255,255,255,0.2)', 2);
-      }
-
-      ctx.restore();
+      drawCuteEnemy(enemies[i]);
     }
 
-    // Player & Afterimages
+    // Player Big-Ear Fighter & Afterimages
     if (player && state !== 'MENU') {
       for (let i = 0; i < player.afterimages.length; i++) {
         const a = player.afterimages[i];
-        drawShip(a.x, a.y, a.angle, '#00f0ff', (a.life / 0.22) * 0.45);
+        drawBigEarFighter(a.x, a.y, a.angle, '#ff7eb6', (a.life / 0.24) * 0.42, player.earSway, true);
       }
 
       const blink = player.invuln > 0 && Math.floor(player.invuln * 18) % 2 === 0;
       if (!blink) {
         ctx.save();
-        ctx.shadowColor = overdriveActive ? '#ffb800' : '#00f0ff';
+        ctx.shadowColor = overdriveActive ? '#ffe066' : '#5ce1ff';
         ctx.shadowBlur = overdriveActive ? 22 : 14;
-        drawShip(player.x, player.y, player.angle, overdriveActive ? '#ffb800' : '#00f0ff', 1);
+        drawBigEarFighter(
+          player.x,
+          player.y,
+          player.angle,
+          overdriveActive ? '#ffe066' : '#5ce1ff',
+          1,
+          player.earSway,
+          player.dashTime > 0
+        );
         ctx.restore();
       }
 
-      // Shield ring when invulnerable or in overdrive
       if (player.invuln > 0 || overdriveActive) {
         ctx.beginPath();
-        ctx.arc(player.x, player.y, player.radius + 9, 0, Math.PI * 2);
-        ctx.strokeStyle = overdriveActive ? 'rgba(255, 184, 0, 0.65)' : 'rgba(0, 240, 255, 0.55)';
-        ctx.lineWidth = 1.8;
+        ctx.arc(player.x, player.y, player.radius + 13, 0, Math.PI * 2);
+        ctx.strokeStyle = overdriveActive ? 'rgba(255, 224, 102, 0.72)' : 'rgba(92, 225, 255, 0.6)';
+        ctx.lineWidth = 2;
         ctx.stroke();
       }
     }
 
-    // Particles
+    // Particles (stars & bubbles)
     for (let i = 0; i < particles.length; i++) {
       const pt = particles[i];
       const alpha = clamp(pt.life / pt.maxLife, 0, 1);
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = pt.color;
-      ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+      if (pt.star) {
+        drawSparkle(pt.x, pt.y, pt.size * 1.4, pt.color);
+      } else {
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.size * 0.65, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.globalAlpha = 1;
-    ctx.restore(); // end lighter composite
 
     // Floating Texts
     for (let i = 0; i < floatingTexts.length; i++) {
       const ft = floatingTexts[i];
       ctx.save();
       ctx.globalAlpha = clamp(ft.life / ft.maxLife, 0, 1);
-      ctx.font = `800 ${ft.size}px Orbitron, sans-serif`;
+      ctx.font = `700 ${ft.size}px Fredoka, "Noto Sans TC", sans-serif`;
       ctx.textAlign = 'center';
       ctx.fillStyle = ft.color;
       ctx.fillText(ft.text, ft.x, ft.y);
       ctx.restore();
     }
 
-    ctx.restore(); // end shake transform
+    ctx.restore();
   }
 
   // Main RAF Loop
@@ -1467,6 +1803,17 @@
       }
     } else if (e.code === 'KeyE') {
       triggerOverdrive();
+    } else if (e.code === 'Digit1' && state === 'PLAYING') {
+      switchWeapon('PULSE', false);
+    } else if (e.code === 'Digit2' && state === 'PLAYING') {
+      switchWeapon('SCATTER', false);
+    } else if (e.code === 'Digit3' && state === 'PLAYING') {
+      switchWeapon('RAIL', false);
+    } else if (e.code === 'Digit4' && state === 'PLAYING') {
+      switchWeapon('SWARM', false);
+    } else if (e.code === 'KeyQ' && state === 'PLAYING') {
+      const idx = (WEAPON_ORDER.indexOf(player.weapon) + 1) % WEAPON_ORDER.length;
+      switchWeapon(WEAPON_ORDER[idx], false);
     } else if (e.code === 'KeyP' || e.code === 'Escape') {
       if (state === 'PLAYING') pauseGame();
       else if (state === 'PAUSED') resumeGame();

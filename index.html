@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>NEON OVERDRIVE — 霓虹街機射擊遊戲</title>
-  <meta name="description" content="NEON OVERDRIVE 是一款高速霓虹幾何街機射擊遊戲，結合相位衝刺、超載子彈時間、多元武器系統與合成波音效。" />
+  <title>NEON OVERDRIVE — 大耳蘿蔔科技射擊</title>
+  <meta name="description" content="NEON OVERDRIVE 科技可愛風格射擊遊戲：駕駛大耳霓虹戰機，發射紅蘿蔔、櫻桃蘿蔔、白蘿蔔巨砲與黃金追蹤蘿蔔守護星際！" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@500;700;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -37,7 +37,7 @@
         <!-- Boss Health Bar -->
         <div id="bossBarWrap" class="boss-bar-wrap hidden">
           <div class="boss-bar-header">
-            <span id="bossName" class="boss-name">AETHER CORE</span>
+            <span id="bossName" class="boss-name">MECHA MOCHI</span>
             <span id="bossHpText" class="boss-hp-text">100%</span>
           </div>
           <div class="boss-bar-track">
@@ -48,8 +48,8 @@
 
       <div class="hud-right">
         <div class="weapon-chip">
-          <span class="weapon-label">WEAPON</span>
-          <span id="hudWeapon" class="weapon-name">PULSE</span>
+          <span class="weapon-label">RADISH AMMO</span>
+          <span id="hudWeapon" class="weapon-name">紅蘿蔔連射</span>
         </div>
         <div class="hud-actions">
           <button id="btnAutoFire" class="icon-btn active" title="自動射擊開關 (F)" aria-label="Toggle Auto Fire">AUTO</button>
@@ -63,7 +63,7 @@
     <footer id="hudBottom" class="hud-bottom hidden">
       <div class="meter-group">
         <div class="meter-row">
-          <span class="meter-label">HULL</span>
+          <span class="meter-label">HP</span>
           <div id="hullPips" class="hull-pips"></div>
         </div>
         <div class="meter-row">
@@ -88,47 +88,54 @@
     <!-- Floating Announcement Banner -->
     <div id="banner" class="banner hidden" role="status">
       <div id="bannerSub" class="banner-sub">WAVE 01</div>
-      <div id="bannerMain" class="banner-main">ENGAGE</div>
+      <div id="bannerMain" class="banner-main">HOP IN!</div>
     </div>
 
     <!-- Start Menu Overlay -->
     <main id="startScreen" class="overlay">
       <div class="menu-card">
-        <p class="eyebrow">ARCADE VECTOR SHOOTER // 60FPS</p>
+        <p class="eyebrow">CYBER KAWAII EDITION // 大耳蘿蔔星際特攻</p>
         <h1 class="game-title">
           <span class="title-neon">NEON</span>
           <span class="title-overdrive">OVERDRIVE</span>
         </h1>
-        <p class="subtitle">高速霓虹幾何彈幕射擊 — 閃避、衝刺、啟動超載主宰戰場</p>
+        <p class="subtitle">駕駛大耳科技戰機，發射紅蘿蔔、櫻桃蘿蔔、白蘿蔔巨砲與黃金追蹤蘿蔔！</p>
+
+        <div class="radish-roster">
+          <span class="roster-tag tag-orange">紅蘿蔔連射</span>
+          <span class="roster-tag tag-pink">櫻桃蘿蔔散射</span>
+          <span class="roster-tag tag-white">白蘿蔔貫穿砲</span>
+          <span class="roster-tag tag-gold">黃金追蹤蘿蔔</span>
+        </div>
 
         <div class="menu-actions">
           <button id="btnStart" class="btn-primary">
             <span>START MISSION</span>
-            <span class="btn-sub">開始遊戲</span>
+            <span class="btn-sub">大耳出擊！</span>
           </button>
         </div>
 
         <div class="controls-grid">
           <div class="ctrl-item">
             <kbd>WASD</kbd> / <kbd>↑↓←→</kbd>
-            <span>移動機體</span>
+            <span>移動大耳戰機</span>
           </div>
           <div class="ctrl-item">
             <kbd>MOUSE</kbd> / <kbd>CLICK</kbd>
-            <span>瞄準射擊 (支援自動射擊)</span>
+            <span>瞄準射出蘿蔔 (支援自動射擊)</span>
           </div>
           <div class="ctrl-item">
             <kbd>SPACE</kbd> / <kbd>SHIFT</kbd>
-            <span>相位衝刺 (無敵閃避)</span>
+            <span>大耳閃現衝刺 (無敵閃避)</span>
           </div>
           <div class="ctrl-item">
             <kbd>E</kbd> / <kbd>右鍵</kbd>
-            <span>啟動 OVERDRIVE 超載</span>
+            <span>啟動 OVERDRIVE 黃金超載</span>
           </div>
         </div>
 
         <div class="highscores-box" id="startHighscores">
-          <div class="hs-title">LOCAL HIGH SCORES</div>
+          <div class="hs-title">TOP BUNNY PILOTS</div>
           <ol id="startScoreList" class="hs-list"></ol>
         </div>
       </div>
@@ -137,10 +144,10 @@
     <!-- Pause Overlay -->
     <section id="pauseScreen" class="overlay hidden" aria-label="Paused">
       <div class="menu-card menu-card-sm">
-        <p class="eyebrow">SYSTEM PAUSED</p>
+        <p class="eyebrow">NAP TIME // SYSTEM PAUSED</p>
         <h2 class="overlay-title">PAUSED</h2>
         <div class="menu-stack">
-          <button id="btnResume" class="btn-primary">RESUME 繼續遊戲</button>
+          <button id="btnResume" class="btn-primary">RESUME 繼續出擊</button>
           <button id="btnRestartFromPause" class="btn-secondary">RESTART 重新開始</button>
           <button id="btnQuitToMenu" class="btn-ghost">MAIN MENU 返回主選單</button>
         </div>
@@ -150,7 +157,7 @@
     <!-- Game Over Overlay -->
     <section id="gameOverScreen" class="overlay hidden" aria-label="Game Over">
       <div class="menu-card">
-        <p class="eyebrow danger">SIGNAL LOST // HULL BREACHED</p>
+        <p class="eyebrow danger">OH NO! // ENERGY DEPLETED</p>
         <h2 class="overlay-title">GAME OVER</h2>
 
         <div class="summary-grid">
@@ -167,7 +174,7 @@
             <span id="finalCombo" class="summary-value">x1</span>
           </div>
           <div class="summary-item">
-            <span class="summary-label">ENEMIES CLEARED</span>
+            <span class="summary-label">BOTS CLEARED</span>
             <span id="finalKills" class="summary-value">0</span>
           </div>
         </div>
@@ -175,7 +182,7 @@
         <div id="newRecordBadge" class="record-badge hidden">NEW HIGH SCORE! 刷新紀錄</div>
 
         <div class="highscores-box">
-          <div class="hs-title">TOP PILOTS</div>
+          <div class="hs-title">TOP BUNNY PILOTS</div>
           <ol id="gameOverScoreList" class="hs-list"></ol>
         </div>
 
