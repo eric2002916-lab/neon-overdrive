@@ -316,41 +316,36 @@ def build_realistic_da_er():
 
     append_part(22, 16, tail_pos, (0.50, 0.69, 0.68, 0.98), tail_col)
 
-    # 4. Glossy Soulful Eyes + Cute Pink Nose (separate crisp details)
+    # 4. Subtle Flush Realistic Bunny Eyes (seated cleanly at exact anatomical eye socket, no bulge!)
     for idx_eye, side in enumerate((-1, 1)):
         def eye_pos(fu, fv, s=side):
             theta = fu * math.pi * 2.0
             phi = 0.02 + fv * (math.pi - 0.04)
             sp, cp = math.sin(phi), math.cos(phi)
+            # Flattened natural cornea nestled flush into side of Lop head (x≈±0.21, y≈0.74, z≈0.49)
             return (
-                s * 0.22 + sp * math.sin(theta) * 0.052,
-                0.71 + cp * 0.055,
-                0.56 + sp * math.cos(theta) * 0.046
+                s * 0.212 + sp * math.sin(theta) * 0.024,
+                0.738 + cp * 0.038,
+                0.492 + sp * math.cos(theta) * 0.040
             )
 
         def eye_col(x, y, z, nx, ny, nz, fu, fv):
-            # Shiny dark brown-black bunny eye with natural highlight spot
-            if ny > 0.45 and nz > 0.55:
-                return (250, 250, 255)
-            return (22, 16, 15)
+            # Deep dark-brown rabbit eye with soft subtle specular highlight
+            out_x = x * (1 if idx_eye == 1 else -1)
+            if ny > 0.35 and nz > 0.35 and out_x > 0.218:
+                return (238, 238, 245)
+            # Subtle warm dark-brown iris edge vs obsidian pupil
+            if abs(ny) > 0.65:
+                return (48, 34, 26)
+            return (18, 12, 10)
 
         rect = (0.70, 0.69, 0.80, 0.82) if idx_eye == 0 else (0.82, 0.69, 0.92, 0.82)
-        append_part(16, 12, eye_pos, rect, eye_col)
+        append_part(18, 14, eye_pos, rect, eye_col)
 
-    # Cute realistic pink nose tip
-    def nose_pos(fu, fv):
-        theta = fu * math.pi * 2.0
-        phi = 0.02 + fv * (math.pi - 0.04)
-        sp, cp = math.sin(phi), math.cos(phi)
-        return (
-            sp * math.sin(theta) * 0.044,
-            0.575 + cp * 0.032,
-            0.735 + sp * math.cos(theta) * 0.032
-        )
+    # Note: Nose is rendered directly by 大耳's real photographed Y-shaped pink nose & fuzzy muzzle
+    # from da_er_front.png (no artificial protruding pink ball!).
 
-    append_part(14, 10, nose_pos, (0.70, 0.84, 0.82, 0.98), lambda *_: (228, 158, 168))
-
-    # Front Paws (tucked cleanly under chest)
+    # 5. Front Paws (tucked cleanly under chest)
     for idx_p, side in enumerate((-1, 1)):
         def paw_pos(fu, fv, s=side):
             theta = fu * math.pi * 2.0

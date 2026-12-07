@@ -151,7 +151,7 @@ class DaEr3DRenderer {
   _loadDaErGLB() {
     const loader = new GLTFLoader();
     loader.load(
-      'assets/da_er_3d.glb?v=6',
+      'assets/da_er_3d.glb?v=7',
       (gltf) => {
         const model = gltf.scene;
         model.traverse((obj) => {
