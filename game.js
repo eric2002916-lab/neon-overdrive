@@ -92,6 +92,16 @@
   };
   const WEAPON_ORDER = ['PULSE', 'SCATTER', 'RAIL', 'SWARM'];
 
+  // Preload 大耳 3-view sprites (正面 / 側面 / 背面)
+  const daErSprites = {
+    front: new Image(),
+    side: new Image(),
+    back: new Image()
+  };
+  daErSprites.front.src = 'assets/da_er_front.png?v=3';
+  daErSprites.side.src = 'assets/da_er_side.png?v=3';
+  daErSprites.back.src = 'assets/da_er_back.png?v=3';
+
   let W = window.innerWidth;
   let H = window.innerHeight;
   let DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -1260,114 +1270,91 @@
     ctx.fill();
   }
 
-  // Big-Ear Cyber Bunny Fighter (大耳科技可愛戰機)
+  // Big-Ear Fighter using real 大耳 3-view turnaround sprites (正面 / 側面 / 背面)
   function drawBigEarFighter(x, y, angle, accentColor, alpha = 1, earSway = 0, happy = false) {
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(angle);
     ctx.globalAlpha = alpha;
 
-    // Cute dual pastel plasma thrusters at back
-    const flame = 7 + Math.random() * 6;
-    [-6, 6].forEach((ty) => {
+    // 1. Cyber-Kawaii Hover Ring & Thruster Aura underneath 大耳
+    ctx.save();
+    ctx.rotate(angle);
+    const flame = 8 + Math.random() * 6;
+    [-8, 8].forEach((ty) => {
       ctx.beginPath();
-      ctx.moveTo(-12, ty - 3.2);
-      ctx.lineTo(-14 - flame, ty);
-      ctx.lineTo(-12, ty + 3.2);
+      ctx.moveTo(-18, ty - 3.5);
+      ctx.lineTo(-22 - flame, ty);
+      ctx.lineTo(-18, ty + 3.5);
       ctx.closePath();
       ctx.fillStyle = overdriveActive ? '#ffe066' : '#5ce1ff';
       ctx.fill();
     });
 
-    // BIG EXPRESSIVE CYBER EARS (大耳!) — sweeping gracefully on both sides
-    [-1, 1].forEach((side) => {
-      ctx.save();
-      ctx.translate(-3, side * 11);
-      // Slight dynamic flutter with movement
-      ctx.rotate(side * (0.42 + earSway));
-
-      // Outer glowing white/sky ear shell
-      ctx.beginPath();
-      ctx.ellipse(-6, side * 12, 7.5, 19, side * 0.25, 0, Math.PI * 2);
-      ctx.fillStyle = '#f5fbff';
-      ctx.fill();
-      ctx.strokeStyle = accentColor;
-      ctx.lineWidth = 2.2;
-      ctx.stroke();
-
-      // Inner neon pink ear glow
-      ctx.beginPath();
-      ctx.ellipse(-6, side * 13, 3.8, 12.5, side * 0.25, 0, Math.PI * 2);
-      ctx.fillStyle = overdriveActive ? '#ffe066' : '#ff8ec6';
-      ctx.fill();
-
-      // Tech ring band on ear
-      ctx.beginPath();
-      ctx.arc(-4, side * 7, 2.2, 0, Math.PI * 2);
-      ctx.fillStyle = '#5ce1ff';
-      ctx.fill();
-
-      ctx.restore();
-    });
-
-    // Main Chubby Cyber-Pod Body
+    // Glowing tech-ring saucer base
     ctx.beginPath();
-    ctx.ellipse(1, 0, 17, 14, 0, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffffff';
+    ctx.arc(0, 0, 26, 0, Math.PI * 2);
+    ctx.fillStyle = overdriveActive ? 'rgba(255, 224, 102, 0.14)' : 'rgba(92, 225, 255, 0.12)';
     ctx.fill();
     ctx.strokeStyle = accentColor;
-    ctx.lineWidth = 2.4;
-    ctx.stroke();
-
-    // Cute Dark-Tech Visor Helmet Window
-    ctx.beginPath();
-    ctx.ellipse(5, 0, 9.5, 9, 0, 0, Math.PI * 2);
-    ctx.fillStyle = '#151b38';
-    ctx.fill();
-    ctx.strokeStyle = '#5ce1ff';
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-
-    // Cute Digital Eyes inside Visor
-    ctx.strokeStyle = overdriveActive ? '#ffe066' : '#5ce1ff';
-    ctx.fillStyle = overdriveActive ? '#ffe066' : '#5ce1ff';
     ctx.lineWidth = 2;
-    ctx.lineCap = 'round';
-    if (happy || overdriveActive) {
-      // Happy ^ ^ eyes
-      [-4, 4].forEach((ey) => {
-        ctx.beginPath();
-        ctx.moveTo(5, ey - 2.2);
-        ctx.lineTo(8, ey);
-        ctx.lineTo(5, ey + 2.2);
-        ctx.stroke();
-      });
-    } else {
-      // Shiny kawaii dot eyes
-      [-4, 4].forEach((ey) => {
-        ctx.beginPath();
-        ctx.arc(6.5, ey, 2.1, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(7.2, ey - 0.6, 0.8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#5ce1ff';
-      });
-    }
+    ctx.stroke();
 
-    // Rosy cyber-blush cheeks
-    ctx.fillStyle = 'rgba(255, 126, 182, 0.72)';
+    // Directional aim emitter chevron on hover ring
     ctx.beginPath();
-    ctx.ellipse(3, -6.5, 1.8, 2.6, 0, 0, Math.PI * 2);
-    ctx.ellipse(3, 6.5, 1.8, 2.6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Tiny glowing nose/cannon emitter tip
-    ctx.beginPath();
-    ctx.arc(17, 0, 3.2, 0, Math.PI * 2);
+    ctx.moveTo(33, 0);
+    ctx.lineTo(25, -5.5);
+    ctx.lineTo(27.5, 0);
+    ctx.lineTo(25, 5.5);
+    ctx.closePath();
     ctx.fillStyle = overdriveActive ? '#ffe066' : '#ff8c42';
     ctx.fill();
+    ctx.restore();
+
+    // 2. Select 大耳 3-view sprite based on aiming direction
+    // angle: 0 = right, PI/2 = down, -PI/2 = up, +-PI = left
+    const sinA = Math.sin(angle);
+    const cosA = Math.cos(angle);
+    let sprite = daErSprites.side;
+    let flipX = false;
+    let drawW = 64;
+    let drawH = 44;
+
+    if (sinA > 0.62) {
+      // Aiming downward -> 正面 (Front)
+      sprite = daErSprites.front;
+      drawW = 48;
+      drawH = 58;
+    } else if (sinA < -0.62) {
+      // Aiming upward -> 背面 (Back)
+      sprite = daErSprites.back;
+      drawW = 48;
+      drawH = 58;
+    } else {
+      // Aiming left/right -> 側面 (Side; source faces left)
+      sprite = daErSprites.side;
+      flipX = cosA > 0;
+      drawW = 66;
+      drawH = 44;
+    }
+
+    const bobY = Math.sin(globalTime * 7.5) * 2.2 + (happy ? -2.5 : 0);
+    const tilt = clamp(earSway * 0.35, -0.14, 0.14);
+
+    ctx.save();
+    ctx.translate(0, bobY - 2);
+    ctx.rotate(tilt);
+    if (flipX) ctx.scale(-1, 1);
+
+    if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+      ctx.drawImage(sprite, -drawW / 2, -drawH / 2, drawW, drawH);
+    } else {
+      // Fallback circle while image loads
+      ctx.beginPath();
+      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+    }
+    ctx.restore();
 
     ctx.restore();
   }
