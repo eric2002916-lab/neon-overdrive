@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEON OVERDRIVE — 霓虹街機射擊遊戲</title>
+  <meta name="description" content="NEON OVERDRIVE 是一款高速霓虹幾何街機射擊遊戲，結合相位衝刺、超載子彈時間、多元武器系統與合成波音效。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="NEON OVERDRIVE Game Canvas"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-left">
+        <div class="stat-block">
+          <span class="stat-label">SCORE</span>
+          <span id="hudScore" class="stat-value">0</span>
+        </div>
+        <div class="combo-wrap" id="comboWrap">
+          <span id="hudCombo" class="combo-badge">x1</span>
+          <div class="combo-bar-track">
+            <div id="hudComboBar" class="combo-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-center">
+        <div class="wave-pill">
+          <span class="wave-label">WAVE</span>
+          <span id="hudWave" class="wave-value">1</span>
+        </div>
+        <!-- Boss Health Bar -->
+        <div id="bossBarWrap" class="boss-bar-wrap hidden">
+          <div class="boss-bar-header">
+            <span id="bossName" class="boss-name">AETHER CORE</span>
+            <span id="bossHpText" class="boss-hp-text">100%</span>
+          </div>
+          <div class="boss-bar-track">
+            <div id="bossBarFill" class="boss-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div class="weapon-chip">
+          <span class="weapon-label">WEAPON</span>
+          <span id="hudWeapon" class="weapon-name">PULSE</span>
+        </div>
+        <div class="hud-actions">
+          <button id="btnAutoFire" class="icon-btn active" title="自動射擊開關 (F)" aria-label="Toggle Auto Fire">AUTO</button>
+          <button id="btnMute" class="icon-btn" title="靜音切換 (M)" aria-label="Toggle Audio">SFX</button>
+          <button id="btnPause" class="icon-btn" title="暫停 (P / ESC)" aria-label="Pause Game">II</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Bottom Status Bars -->
+    <footer id="hudBottom" class="hud-bottom hidden">
+      <div class="meter-group">
+        <div class="meter-row">
+          <span class="meter-label">HULL</span>
+          <div id="hullPips" class="hull-pips"></div>
+        </div>
+        <div class="meter-row">
+          <span class="meter-label">DASH</span>
+          <div class="bar-track bar-dash">
+            <div id="dashBarFill" class="bar-fill"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="overdrive-group">
+        <div class="overdrive-header">
+          <span class="meter-label">OVERDRIVE</span>
+          <span id="overdriveStatus" class="overdrive-hint">0%</span>
+        </div>
+        <div class="bar-track bar-overdrive">
+          <div id="overdriveBarFill" class="bar-fill"></div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Floating Announcement Banner -->
+    <div id="banner" class="banner hidden" role="status">
+      <div id="bannerSub" class="banner-sub">WAVE 01</div>
+      <div id="bannerMain" class="banner-main">ENGAGE</div>
+    </div>
+
+    <!-- Start Menu Overlay -->
+    <main id="startScreen" class="overlay">
+      <div class="menu-card">
+        <p class="eyebrow">ARCADE VECTOR SHOOTER // 60FPS</p>
+        <h1 class="game-title">
+          <span class="title-neon">NEON</span>
+          <span class="title-overdrive">OVERDRIVE</span>
+        </h1>
+        <p class="subtitle">高速霓虹幾何彈幕射擊 — 閃避、衝刺、啟動超載主宰戰場</p>
+
+        <div class="menu-actions">
+          <button id="btnStart" class="btn-primary">
+            <span>START MISSION</span>
+            <span class="btn-sub">開始遊戲</span>
+          </button>
+        </div>
+
+        <div class="controls-grid">
+          <div class="ctrl-item">
+            <kbd>WASD</kbd> / <kbd>↑↓←→</kbd>
+            <span>移動機體</span>
+          </div>
+          <div class="ctrl-item">
+            <kbd>MOUSE</kbd> / <kbd>CLICK</kbd>
+            <span>瞄準射擊 (支援自動射擊)</span>
+          </div>
+          <div class="ctrl-item">
+            <kbd>SPACE</kbd> / <kbd>SHIFT</kbd>
+            <span>相位衝刺 (無敵閃避)</span>
+          </div>
+          <div class="ctrl-item">
+            <kbd>E</kbd> / <kbd>右鍵</kbd>
+            <span>啟動 OVERDRIVE 超載</span>
+          </div>
+        </div>
+
+        <div class="highscores-box" id="startHighscores">
+          <div class="hs-title">LOCAL HIGH SCORES</div>
+          <ol id="startScoreList" class="hs-list"></ol>
+        </div>
+      </div>
+    </main>
+
+    <!-- Pause Overlay -->
+    <section id="pauseScreen" class="overlay hidden" aria-label="Paused">
+      <div class="menu-card menu-card-sm">
+        <p class="eyebrow">SYSTEM PAUSED</p>
+        <h2 class="overlay-title">PAUSED</h2>
+        <div class="menu-stack">
+          <button id="btnResume" class="btn-primary">RESUME 繼續遊戲</button>
+          <button id="btnRestartFromPause" class="btn-secondary">RESTART 重新開始</button>
+          <button id="btnQuitToMenu" class="btn-ghost">MAIN MENU 返回主選單</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="gameOverScreen" class="overlay hidden" aria-label="Game Over">
+      <div class="menu-card">
+        <p class="eyebrow danger">SIGNAL LOST // HULL BREACHED</p>
+        <h2 class="overlay-title">GAME OVER</h2>
+
+        <div class="summary-grid">
+          <div class="summary-item">
+            <span class="summary-label">FINAL SCORE</span>
+            <span id="finalScore" class="summary-value">0</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">WAVE REACHED</span>
+            <span id="finalWave" class="summary-value">1</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">MAX COMBO</span>
+            <span id="finalCombo" class="summary-value">x1</span>
+          </div>
+          <div class="summary-item">
+            <span class="summary-label">ENEMIES CLEARED</span>
+            <span id="finalKills" class="summary-value">0</span>
+          </div>
+        </div>
+
+        <div id="newRecordBadge" class="record-badge hidden">NEW HIGH SCORE! 刷新紀錄</div>
+
+        <div class="highscores-box">
+          <div class="hs-title">TOP PILOTS</div>
+          <ol id="gameOverScoreList" class="hs-list"></ol>
+        </div>
+
+        <div class="menu-actions">
+          <button id="btnPlayAgain" class="btn-primary">PLAY AGAIN 再玩一局</button>
+          <button id="btnBackMenu" class="btn-secondary">MAIN MENU 主選單</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Touch Controls (shown only on touch devices during gameplay) -->
+    <div id="touchControls" class="touch-controls hidden" aria-hidden="true">
+      <div id="stickLeft" class="touch-stick touch-stick-left">
+        <div class="stick-base"><div id="knobLeft" class="stick-knob"></div></div>
+      </div>
+      <div class="touch-buttons">
+        <button id="touchDash" class="touch-action-btn touch-dash">DASH</button>
+        <button id="touchOverdrive" class="touch-action-btn touch-overdrive">OD</button>
+      </div>
+      <div id="stickRight" class="touch-stick touch-stick-right">
+        <div class="stick-base"><div id="knobRight" class="stick-knob"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
