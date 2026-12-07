@@ -258,7 +258,10 @@
   }
 
   function spawnParticles(x, y, color, count = 14, speed = 220, size = 3.2) {
-    for (let i = 0; i < count; i++) {
+    const maxParticles = isTouchDevice ? 85 : 220;
+    const actualCount = isTouchDevice ? Math.ceil(count * 0.55) : count;
+    for (let i = 0; i < actualCount; i++) {
+      if (particles.length >= maxParticles) break;
       const angle = Math.random() * Math.PI * 2;
       const spd = (0.25 + Math.random() * 0.95) * speed;
       particles.push({
@@ -1286,13 +1289,14 @@
         vy,
         globalTime,
         overdriveActive,
-        alpha < 1 ? 0 : dashProg
+        alpha < 1 ? 0 : dashProg,
+        globalTime
       );
       if (webglCanvas) {
         ctx.save();
         ctx.translate(x, y);
         ctx.globalAlpha = alpha;
-        const size = 114;
+        const size = 124;
         ctx.drawImage(webglCanvas, -size / 2, -size / 2 - 4, size, size);
         ctx.restore();
         return;
@@ -1394,8 +1398,10 @@
     ctx.rotate(ang);
 
     const glow = overdriveActive ? '#ffe066' : b.color;
-    ctx.shadowColor = glow;
-    ctx.shadowBlur = b.radishType === 'DAIKON' ? 18 : 11;
+    if (!isTouchDevice) {
+      ctx.shadowColor = glow;
+      ctx.shadowBlur = b.radishType === 'DAIKON' ? 18 : 11;
+    }
 
     if (b.radishType === 'CARROT') {
       // 1. 橘色科技紅蘿蔔 (Orange Cyber Carrot)
@@ -1530,8 +1536,10 @@
     const stroke = e.hitFlash > 0 ? '#ffffff' : e.color;
     ctx.save();
     ctx.translate(e.x, e.y);
-    ctx.shadowColor = e.color;
-    ctx.shadowBlur = e.type === 'BOSS' ? 24 : 13;
+    if (!isTouchDevice) {
+      ctx.shadowColor = e.color;
+      ctx.shadowBlur = e.type === 'BOSS' ? 24 : 13;
+    }
 
     if (e.type === 'BOSS') {
       // Giant Cyber Mochi / BunBot Boss with rotating halo + cute digital face
@@ -1568,7 +1576,6 @@
       ctx.lineWidth = 3;
       ctx.lineCap = 'round';
       if (e.hitFlash > 0) {
-        // > <
         ctx.beginPath();
         ctx.moveTo(-16, -8);
         ctx.lineTo(-9, -3);
@@ -1578,14 +1585,12 @@
         ctx.lineTo(16, 2);
         ctx.stroke();
       } else {
-        // Glowing cyber eyes
         ctx.fillStyle = '#ffe066';
         ctx.beginPath();
         ctx.arc(-12, -4, 4.5, 0, Math.PI * 2);
         ctx.arc(12, -4, 4.5, 0, Math.PI * 2);
         ctx.fill();
       }
-      // Little cat-bot mouth (w)
       ctx.beginPath();
       ctx.arc(-4, 9, 4, 0, Math.PI);
       ctx.arc(4, 9, 4, 0, Math.PI);
@@ -1593,6 +1598,17 @@
 
       ctx.restore();
       return;
+    }
+
+    // Cross-browser rounded rect path (fixes freeze on mobile browsers without ctx.roundRect)
+    function roundedRectPath(rx, ry, rw, rh, rr) {
+      const r = Math.min(rr, rw / 2, rh / 2);
+      ctx.moveTo(rx + r, ry);
+      ctx.arcTo(rx + rw, ry, rx + rw, ry + rh, r);
+      ctx.arcTo(rx + rw, ry + rh, rx, ry + rh, r);
+      ctx.arcTo(rx, ry + rh, rx, ry, r);
+      ctx.arcTo(rx, ry, rx + rw, ry, r);
+      ctx.closePath();
     }
 
     // Regular cute cyber-drones (rounded bodies + tiny visor eyes)
@@ -1605,10 +1621,10 @@
       ctx.quadraticCurveTo(-e.radius, -e.radius, -e.radius, 0);
       ctx.quadraticCurveTo(-e.radius, e.radius, e.radius + 2, 0);
     } else if (e.type === 'SPLITTER') {
-      ctx.roundRect(-e.radius, -e.radius * 0.85, e.radius * 2, e.radius * 1.7, 9);
+      roundedRectPath(-e.radius, -e.radius * 0.85, e.radius * 2, e.radius * 1.7, 9);
     } else if (e.type === 'ORBITER') {
       ctx.rotate(e.angle);
-      ctx.roundRect(-e.radius * 0.85, -e.radius * 0.85, e.radius * 1.7, e.radius * 1.7, 10);
+      roundedRectPath(-e.radius * 0.85, -e.radius * 0.85, e.radius * 1.7, e.radius * 1.7, 10);
     } else {
       ctx.rotate(e.angle);
       ctx.moveTo(e.radius, 0);
@@ -1687,8 +1703,10 @@
       const p = pickups[i];
       const pulseR = p.radius + Math.sin(p.pulse) * 2.4;
       ctx.save();
-      ctx.shadowColor = p.color;
-      ctx.shadowBlur = 14;
+      if (!isTouchDevice) {
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 14;
+      }
       ctx.beginPath();
       ctx.arc(p.x, p.y, pulseR, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(20, 24, 52, 0.88)';
@@ -1714,8 +1732,10 @@
     for (let i = 0; i < enemyBullets.length; i++) {
       const b = enemyBullets[i];
       ctx.save();
-      ctx.shadowColor = b.color;
-      ctx.shadowBlur = 12;
+      if (!isTouchDevice) {
+        ctx.shadowColor = b.color;
+        ctx.shadowBlur = 12;
+      }
       ctx.beginPath();
       ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
       ctx.fillStyle = b.color;
@@ -1732,18 +1752,28 @@
       drawCuteEnemy(enemies[i]);
     }
 
-    // Player Big-Ear Fighter & Afterimages
+    // Player Big-Ear Fighter & Lightweight Dash Afterimages (never re-renders WebGL!)
     if (player && state !== 'MENU') {
       for (let i = 0; i < player.afterimages.length; i++) {
         const a = player.afterimages[i];
-        drawBigEarFighter(a.x, a.y, a.angle, '#ff7eb6', (a.life / 0.24) * 0.42, player.earSway, true);
+        const alpha = (a.life / 0.24) * 0.45;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, 24, 0, Math.PI * 2);
+        ctx.strokeStyle = overdriveActive ? '#ffe066' : '#ff7eb6';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.restore();
       }
 
       const blink = player.invuln > 0 && Math.floor(player.invuln * 18) % 2 === 0;
       if (!blink) {
         ctx.save();
-        ctx.shadowColor = overdriveActive ? '#ffe066' : '#5ce1ff';
-        ctx.shadowBlur = overdriveActive ? 22 : 14;
+        if (!isTouchDevice) {
+          ctx.shadowColor = overdriveActive ? '#ffe066' : '#5ce1ff';
+          ctx.shadowBlur = overdriveActive ? 22 : 12;
+        }
         drawBigEarFighter(
           player.x,
           player.y,
@@ -1796,13 +1826,17 @@
     ctx.restore();
   }
 
-  // Main RAF Loop
+  // Main RAF Loop (error-guarded so mobile browsers can never hard-freeze)
   let lastTime = performance.now();
   function loop(now) {
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
-    lastTime = now;
-    update(dt);
-    render();
+    try {
+      const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+      lastTime = now;
+      update(dt);
+      render();
+    } catch (err) {
+      console.error('Game loop error:', err);
+    }
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
